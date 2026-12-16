@@ -1,0 +1,46 @@
+canonical:
+  neg: "Normal chest X-ray"
+  pos: "Chest X-ray showing tuberculosis"
+
+prompts:
+  syntactic:
+    - neg: "A normal chest X-ray"
+      pos: "A chest X-ray showing tuberculosis"
+    - neg: "Normal chest radiograph"
+      pos: "Chest radiograph showing tuberculosis"
+    - neg: "Chest X-ray of a healthy patient"
+      pos: "Chest X-ray of a patient with tuberculosis"
+    - neg: "Frontal chest radiograph with normal findings"
+      pos: "Frontal chest radiograph with findings consistent with tuberculosis"
+    - neg: "This chest X-ray appears normal"
+      pos: "This chest X-ray shows signs of tuberculosis"
+    - neg: "Radiograph of normal lungs"
+      pos: "Radiograph with pulmonary tuberculosis"
+
+  synonym:
+    - neg: "Normal chest X-ray without infection"
+      pos: "Chest X-ray showing pulmonary tuberculosis"
+    - neg: "Normal lungs on chest radiograph"
+      pos: "Chest radiograph indicating pulmonary TB"
+    - neg: "Healthy chest X-ray"
+      pos: "Chest X-ray with active TB infection"
+    - neg: "Normal thoracic radiograph"
+      pos: "Thoracic radiograph showing Mycobacterium tuberculosis infection"
+    - neg: "Clear lungs on chest X-ray"
+      pos: "Tuberculous pulmonary infiltrate on chest X-ray"
+    - neg: "Unremarkable chest radiograph"
+      pos: "Chest radiograph with tuberculous lesions"
+
+  negation:
+    - neg: "No evidence of tuberculosis on chest X-ray"
+      pos: "Evidence of tuberculosis on chest X-ray"
+    - neg: "No pulmonary abnormality detected"
+      pos: "Pulmonary abnormality consistent with tuberculosis"
+    - neg: "Chest X-ray negative for tuberculosis"
+      pos: "Chest X-ray positive for tuberculosis"
+    - neg: "No signs of active pulmonary TB"
+      pos: "Signs of active pulmonary TB"
+    - neg: "Absence of tuberculous findings on radiograph"
+      pos: "Presence of tuberculous findings on radiograph"
+    - neg: "Normal chest X-ray, no TB"
+      pos: "Abnormal chest X-ray with TB"

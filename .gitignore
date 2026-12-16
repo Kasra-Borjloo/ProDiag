@@ -1,0 +1,15 @@
+.env
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+data/
+cache/
+results/
+*.pt
+*.pth
+*.npz
+*.npy
+*.zip
+*.tar.gz
+.vscode/
+.DS_Store
