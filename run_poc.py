@@ -68,8 +68,8 @@ def encode_prompt_pairs(model, tokenizer, pairs):
     return f_neg, f_pos
 
 
-def binary_entropy(p, eps=1e-8):
-    p = np.clip(p, eps, 1.0 - eps)
+def binary_entropy(p, eps=1e-12):
+    p = np.clip(np.asarray(p, dtype=np.float64), eps, 1.0 - eps)
     return -(p * np.log(p) + (1.0 - p) * np.log(1.0 - p))
 
 
