@@ -4,10 +4,7 @@ import requests
 from tqdm import tqdm
 from huggingface_hub import snapshot_download
 
-NIH_URLS = {
-    "montgomery": "https://openi.nlm.nih.gov/imgs/collections/NLM-MontgomeryCXRSet.zip",
-    "shenzhen": "https://openi.nlm.nih.gov/imgs/collections/ChinaSet_AllFiles.zip",
-}
+MONTGOMERY_URL = "https://openi.nlm.nih.gov/imgs/collections/NLM-MontgomeryCXRSet.zip"
 
 
 def download_file(url, dst, retries=10):
@@ -32,36 +29,35 @@ def download_file(url, dst, retries=10):
             os.replace(tmp, dst)
             return
         except Exception as e:
-            print(f"retry {attempt + 1}/{retries} after error: {e}")
+            print(f"retry {attempt + 1}/{retries}: {e}")
     raise RuntimeError(f"failed to download {url}")
 
 
 def download_montgomery(out_dir="data/cxr"):
-    target_dir = os.path.join(out_dir, "montgomery")
-    if os.path.exists(target_dir) and len(os.listdir(target_dir)) > 0:
-        print("montgomery already exists, skipping")
+    target = os.path.join(out_dir, "montgomery")
+    if os.path.exists(target) and len(os.listdir(target)) > 0:
+        print("montgomery already exists")
         return
     os.makedirs(out_dir, exist_ok=True)
-    zip_path = os.path.join(out_dir, "montgomery.zip")
-    download_file(NIH_URLS["montgomery"], zip_path)
-    with zipfile.ZipFile(zip_path, "r") as zf:
-        zf.extractall(target_dir)
-    os.remove(zip_path)
+    zp = os.path.join(out_dir, "montgomery.zip")
+    download_file(MONTGOMERY_URL, zp)
+    with zipfile.ZipFile(zp, "r") as zf:
+        zf.extractall(target)
+    os.remove(zp)
     print("montgomery done")
 
 
 def download_shenzhen(out_dir="data/cxr"):
-    target_dir = os.path.join(out_dir, "shenzhen")
-    cxr_dir = os.path.join(target_dir, "ChinaSet_AllFiles", "CXR_png")
+    target = os.path.join(out_dir, "shenzhen")
+    cxr_dir = os.path.join(target, "ChinaSet_AllFiles", "CXR_png")
     if os.path.exists(cxr_dir) and len(os.listdir(cxr_dir)) >= 662:
-        print("shenzhen already exists, skipping")
+        print("shenzhen already exists")
         return
-    print("downloading shenzhen from HF mirror...")
     snapshot_download(
         repo_id="Famatsu123/montgomery-shenzhen-tuberculosis-cxr",
         repo_type="dataset",
         allow_patterns="ChinaSet_AllFiles/CXR_png/*.png",
-        local_dir=target_dir,
+        local_dir=target,
     )
     print("shenzhen done")
 
