@@ -62,6 +62,11 @@ python scripts/compute_stats.py
 python scripts/make_figures.py
 ```
 
-## Paper
+## Paper & Interactive Demo
 
-The standalone LaTeX manuscript in `paper/` (`main.tex`, `refs.bib`, `figures/*.pdf`) compiles directly with `pdflatex`/`bibtex` or Overleaf.
+- **Paper:** The standalone LaTeX manuscript in `paper/` (`main.tex`, `refs.bib`, `figures/*.pdf`) compiles directly with `pdflatex`/`bibtex` or Overleaf.
+- **Interactive Demo:** A standalone Gradio demo (ready for local launch or HuggingFace Spaces) is provided in `demo/`:
+  ```bash
+  pip install -r demo/requirements.txt
+  python demo/app.py
+  ```

@@ -1,0 +1,6 @@
+gradio>=4.0
+torch>=2.1
+open_clip_torch>=2.24
+Pillow>=10.0
+PyYAML>=6.0
+numpy>=1.26
