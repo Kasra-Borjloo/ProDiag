@@ -1,0 +1,63 @@
+canonical:
+  neg: "Benign skin lesion"
+  pos: "Malignant skin lesion"
+
+prompts:
+  syntactic:
+    - neg: "A photo of a benign skin lesion"
+      pos: "A photo of a malignant skin lesion"
+    - neg: "Clinical image of a benign skin lesion"
+      pos: "Clinical image of a malignant skin lesion"
+    - neg: "Skin lesion image showing a benign growth"
+      pos: "Skin lesion image showing a malignant tumor"
+    - neg: "Photograph of a benign dermatological lesion"
+      pos: "Photograph of a malignant dermatological lesion"
+    - neg: "This skin lesion appears benign"
+      pos: "This skin lesion appears malignant"
+    - neg: "Dermatology image of a harmless skin spot"
+      pos: "Dermatology image of a cancerous skin lesion"
+
+  synonym:
+    - neg: "Benign cutaneous lesion"
+      pos: "Malignant cutaneous neoplasm"
+    - neg: "Non-cancerous skin lesion"
+      pos: "Skin cancer lesion"
+    - neg: "Benign nevus or keratosis on skin"
+      pos: "Melanoma or skin carcinoma"
+    - neg: "Benign pigmented skin lesion"
+      pos: "Cutaneous malignancy on skin"
+    - neg: "Normal benign skin growth"
+      pos: "Malignant skin tumor"
+    - neg: "Non-malignant dermatologic lesion"
+      pos: "Carcinomatous or melanocytic skin cancer"
+
+  negation:
+    - neg: "No evidence of skin cancer"
+      pos: "Evidence of skin cancer"
+    - neg: "No signs of malignancy on skin"
+      pos: "Signs of malignancy on skin"
+    - neg: "Skin lesion negative for malignancy"
+      pos: "Skin lesion positive for malignancy"
+    - neg: "Absence of malignant skin features"
+      pos: "Presence of malignant skin features"
+    - neg: "Non-cancerous lesion, no melanoma or carcinoma"
+      pos: "Cancerous lesion with melanoma or carcinoma"
+    - neg: "Skin lesion without malignant changes"
+      pos: "Skin lesion with malignant changes"
+
+multiclass_5:
+  classes: ["MEL", "NV", "BCC", "AK", "BKL"]
+  syntactic:
+    - ["A skin lesion image of melanoma", "A skin lesion image of melanocytic nevus", "A skin lesion image of basal cell carcinoma", "A skin lesion image of actinic keratosis", "A skin lesion image of benign keratosis"]
+    - ["Clinical photograph showing melanoma", "Clinical photograph showing a benign nevus", "Clinical photograph showing basal cell carcinoma", "Clinical photograph showing actinic keratosis", "Clinical photograph showing seborrheic keratosis"]
+    - ["Dermatology photo of melanoma", "Dermatology photo of melanocytic nevus", "Dermatology photo of basal cell carcinoma", "Dermatology photo of actinic keratosis", "Dermatology photo of benign keratosis"]
+    - ["This skin lesion is melanoma", "This skin lesion is a melanocytic nevus", "This skin lesion is basal cell carcinoma", "This skin lesion is actinic keratosis", "This skin lesion is benign keratosis"]
+    - ["Skin lesion consistent with melanoma", "Skin lesion consistent with melanocytic nevus", "Skin lesion consistent with basal cell carcinoma", "Skin lesion consistent with actinic keratosis", "Skin lesion consistent with benign keratosis"]
+    - ["Image of a patient with melanoma", "Image of a patient with a benign mole", "Image of a patient with basal cell carcinoma", "Image of a patient with actinic keratosis", "Image of a patient with benign keratosis"]
+  synonym:
+    - ["Malignant melanoma", "Melanocytic nevus", "Basal cell carcinoma", "Actinic keratosis", "Benign keratosis-like lesion"]
+    - ["Cutaneous melanoma", "Benign melanocytic mole", "Basal cell skin cancer", "Solar keratosis", "Seborrheic keratosis"]
+    - ["Melanocytic malignancy", "Common benign nevus", "Basal cell epithelioma", "Actinic precancerous keratosis", "Benign pigmented keratosis"]
+    - ["Skin cancer melanoma", "Harmless pigmented nevus", "Rodent ulcer basal cell carcinoma", "Sun-damaged actinic keratosis", "Non-cancerous seborrheic keratosis"]
+    - ["Invasive or in-situ melanoma", "Benign dermal nevus", "Cutaneous basal cell carcinoma", "Intraepithelial actinic keratosis", "Benign lichenoid or seborrheic keratosis"]
+    - ["Melanoma skin tumor", "Normal benign skin mole", "BCC skin carcinoma", "AK precancerous skin lesion", "BKL benign skin keratosis"]

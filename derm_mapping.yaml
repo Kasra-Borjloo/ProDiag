@@ -1,0 +1,33 @@
+binary:
+  # 1 = malignant / pre-malignant (AKIEC/ACK grouped with malignant per clinical screening convention)
+  # 0 = benign
+  ham10000:
+    mel: 1
+    bcc: 1
+    akiec: 1
+    nv: 0
+    bkl: 0
+    df: 0
+    vasc: 0
+  pad_ufes_20:
+    MEL: 1
+    BCC: 1
+    SCC: 1
+    ACK: 1
+    NEV: 0
+    SEK: 0
+
+shared_5class:
+  classes: ["MEL", "NV", "BCC", "AK", "BKL"]
+  ham10000:
+    mel: 0
+    nv: 1
+    bcc: 2
+    akiec: 3
+    bkl: 4
+  pad_ufes_20:
+    MEL: 0
+    NEV: 1
+    BCC: 2
+    ACK: 3
+    SEK: 4
