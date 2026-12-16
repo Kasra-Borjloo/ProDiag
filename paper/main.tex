@@ -23,7 +23,7 @@
 Kasra Borjloo \\
 Independent Researcher \\
 \texttt{kasraborjloo2009@gmail.com} \\
-\small Code: \url{https://github.com/Kasra-Borjloo/ProDiag} \quad|\quad Project Page: \url{https://kasra-borjloo.github.io/ProDiag/}
+\small Code: \url{https://github.com/Kasra-Borjloo/ProDiag} \quad$\cdot$\quad Project Page: \url{https://kasra-borjloo.github.io/ProDiag/}
 }
 
 \date{}
@@ -135,6 +135,7 @@ Table~\ref{tab:main_biomed} summarizes BiomedCLIP failure detection across both 
 \caption{BiomedCLIP failure detection across cross-hospital CXR and symmetric five-class cross-device dermatology. CXR Image-TTA values report mean $\pm$ std across three random seeds. Best single-pass ($1\times$) result is in \textbf{bold}; overall best including $16\times$ TTA is \underline{underlined}.}
 \label{tab:main_biomed}
 \small
+\resizebox{\textwidth}{!}{%
 \begin{tabular}{llccccc}
 \toprule
 Dataset & Method & Cost & AUROC $\uparrow$ & AURC $\downarrow$ & E-AURC $\downarrow$ & FPR95 $\downarrow$ \\
@@ -171,7 +172,8 @@ Dataset & Method & Cost & AUROC $\uparrow$ & AURC $\downarrow$ & E-AURC $\downar
  & Standard TTA (JSD) & $16\times$ & 0.666 & 0.423 & 0.237 & 0.862 \\
  & Safe TTA (JSD) & $16\times$ & \underline{0.705} & 0.418 & \underline{0.195} & \underline{0.802} \\
 \bottomrule
-\end{tabular}
+\end{tabular}%
+}
 \end{table}
 
 \begin{figure}[t]
@@ -203,6 +205,7 @@ Table~\ref{tab:models} and Figure~\ref{fig:taxonomy} report failure-detection AU
 \caption{Cross-architecture CXR failure-detection AUROC (Prompt Variance unless noted) across four VLMs. Mixing negation prompts (\texttt{All}) degrades every model relative to homogeneous affirmative categories (\texttt{Syntactic} / \texttt{Synonym}).}
 \label{tab:models}
 \small
+\resizebox{\textwidth}{!}{%
 \begin{tabular}{llcccccc}
 \toprule
 Model & Dataset & Syntactic & Synonym & Mixed (All) & $\Delta$ (All vs.\ Best) & CC-PD (Var) & Safe TTA (Var) \\
@@ -216,7 +219,8 @@ PLIP & Shenzhen & 0.507 & \textbf{0.597} & 0.468 & $-0.129$ & 0.652 & --- \\
 OpenAI CLIP & Montgomery & 0.556 & \textbf{0.641} & 0.486 & $-0.155$ & 0.636 & 0.621 \\
 OpenAI CLIP & Shenzhen & 0.589 & \textbf{0.768} & 0.759 & $-0.009$ & \textbf{0.782} & 0.572 \\
 \bottomrule
-\end{tabular}
+\end{tabular}%
+}
 \end{table}
 
 \begin{figure}[t]
