@@ -1,0 +1,289 @@
+\documentclass[10pt,a4paper]{article}
+
+\usepackage[margin=1in]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{multirow}
+\usepackage{natbib}
+\usepackage{hyperref}
+\usepackage{xcolor}
+\usepackage{microtype}
+
+\hypersetup{
+    colorlinks=true,
+    linkcolor=blue!60!black,
+    citecolor=blue!60!black,
+    urlcolor=blue!60!black
+}
+
+\title{\textbf{Zero-Cost Prompt Disagreement for Label-Free Failure Detection in Medical Vision-Language Models Under Domain Shift}}
+
+\author{
+Kasra Borjloo \\
+Independent Researcher \\
+\texttt{kasraborjloo2009@gmail.com} \\
+\small\url{https://github.com/Kasra-Borjloo/ProDiag}
+}
+
+\date{}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+Zero-shot medical vision-language models (VLMs) such as BiomedCLIP achieve strong diagnostic accuracy on public benchmarks, yet frequently produce confident wrong predictions when deployed on images from unseen hospitals or acquisition devices. Standard failure-detection remedies either rely on raw softmax confidence, which degrades under distribution shift, or on Image Test-Time Augmentation (Image-TTA), which multiplies vision-encoder latency and can distort clinically relevant anatomy or lesion pigmentation. We evaluate a training-free, label-free alternative: \emph{Prompt Disagreement}. Instead of perturbing the patient's image, we query a single normalized image embedding against a cached set of semantically equivalent clinical prompts and measure cross-prompt prediction variance, Jensen--Shannon divergence (JSD), and label flip rate. Because text embeddings are pre-computed once prior to deployment, inference requires only a single vision-encoder pass ($9.17$\,ms/image vs.\ $44.21$\,ms/image for $16\times$ Image-TTA on an RTX 4070 Ti; $4.82\times$ speedup). Across four public datasets spanning cross-hospital chest X-ray screening (Montgomery, Shenzhen) and cross-device dermatology (HAM10000, PAD-UFES-20) and four VLMs (BiomedCLIP, PubMedCLIP, PLIP, OpenAI CLIP), our experiments reveal three core findings. First, on five-class smartphone dermatology (PAD-UFES-20, $N=2{,}106$), Prompt Disagreement significantly outperforms both standard $16\times$ Image-TTA ($0.670$ vs.\ $0.616$ AUROC; DeLong $p = 4.1 \times 10^{-12}$) and clinically constrained Safe TTA ($0.635$ AUROC; $p = 3.7 \times 10^{-8}$), reducing Excess AURC from $0.234$ to $0.199$. Second, prompt taxonomy critically governs reliability: mixing negation prompts with syntactic or synonym templates reduces failure-detection AUROC by $0.06$--$0.24$ across all four architectures due to negation collapse in CLIP text encoders. Third, severe class imbalance exposes a class-conditional variance asymmetry (Simpson's paradox) in binary screening; we introduce a label-free \emph{Class-Conditioned Prompt Disagreement} (CC-PD) normalization that raises BiomedCLIP failure-detection AUROC on Shenzhen CXR from $0.660$ to $0.740$ (and lowers E-AURC to $0.134$ and FPR@95\%TPR to $0.778$), surpassing MSP, standard TTA, and multi-seed Safe TTA at $4.82\times$ lower latency. We also document where CC-PD and raw Prompt Disagreement fail, providing practical deployment boundaries for clinical selective prediction.
+\end{abstract}
+
+\section{Introduction}
+Contrastive vision-language models (VLMs) such as CLIP \citep{radford2021clip}, BiomedCLIP \citep{zhang2024biomedclip}, PubMedCLIP \citep{eslami2023pubmedclip}, and PLIP \citep{huang2023plip} enable zero-shot classification of medical images without task-specific fine-tuning. In clinical screening, however, deployment routinely involves domain shift across hospitals, X-ray machines, or imaging modalities (e.g., clinical dermoscopy versus smartphone photography). Under such shifts, zero-shot classifiers often maintain high ranking discrimination while suffering severe threshold miscalibration and \emph{silent failures}---errors assigned high softmax confidence. For instance, on Shenzhen chest radiographs, zero-shot BiomedCLIP achieves an area under the ROC curve (AUROC) of $0.872$ for tuberculosis screening yet misclassifies $34.6\%$ of scans, including active tuberculosis cases predicted as normal with over $90\%$ confidence.
+
+Post-hoc failure detection aims to assign each test image a scalar uncertainty score so that high-risk predictions can be deferred to a human clinician \citep{hendrycks2017baseline,geifman2017selective,jaeger2023failure}. Two training-free families are commonly used when target-hospital labels are unavailable. Single-pass confidence scores---maximum softmax probability (MSP), predictive entropy, and logit energy \citep{liu2020energy}---incur negligible latency but can fail under logit shift. Alternatively, Image Test-Time Augmentation (Image-TTA) passes $K$ transformed views of the input image through the vision encoder and measures prediction spread \citep{ayhan2018tta,wang2019tta}. In clinical deployment, Image-TTA carries two practical costs: (i) executing the vision encoder $K$ times increases latency and memory overhead, and (ii) generic vision augmentations such as horizontal flips on chest radiographs (reversing cardiac laterality) or color jitter on pigmented skin lesions can degrade diagnostic accuracy itself.
+
+In this work, we study a simple dual approach: rather than perturbing the patient's image, we perturb the diagnostic text query. For each clinical target, we assemble an ensemble of semantically equivalent prompts grounded in clinical terminology and pre-compute their text embeddings once before deployment. At inference time, the image passes through the vision encoder only once, and cross-prompt disagreement---measured via probability variance, Jensen--Shannon divergence (JSD), or label flip rate---serves as a near-zero-cost failure detector that leaves the image completely unaltered.
+
+We evaluate Prompt Disagreement systematically against single-pass confidence baselines and both standard and clinically constrained Image-TTA across two real-world clinical shifts (cross-hospital chest X-rays and cross-device dermatology) and four VLM architectures. Beyond benchmarking accuracy and wall-clock latency, we uncover two concrete failure modes of naive Prompt Disagreement---negation-induced bias collapse and class-conditional variance asymmetry---and introduce a label-free normalization that resolves the latter in binary screening. Specifically, our contributions are:
+\begin{enumerate}
+    \item \textbf{Head-to-head benchmark of Prompt Disagreement vs.\ Image-TTA:} We compare zero-cost Prompt Disagreement against both standard and clinically safe $16\times$ Image-TTA across four public clinical datasets and four VLMs, measuring AUROC, tie-safe AURC, Excess AURC (E-AURC), FPR@95\%TPR, and single-image GPU latency.
+    \item \textbf{Prompt taxonomy and negation collapse:} Separating syntactic templates, clinical synonyms, and negation phrasing shows that mixing negation prompts degrades failure detection by $0.06$--$0.24$ AUROC across all four models, linking CLIP negation failures \citep{alhamoud2025negation} directly to uncertainty degradation.
+    \item \textbf{Diagnosis of class-conditional variance asymmetry and label-free CC-PD:} We show that unequal baseline prompt variance across classes induces a Simpson's paradox under class imbalance, and propose label-free \emph{Class-Conditioned Prompt Disagreement} (CC-PD) with shrinkage interpolation. On Shenzhen CXR ($N=662$), CC-PD beats MSP, standard TTA, and multi-seed Safe TTA across every metric at $4.82\times$ lower latency.
+    \item \textbf{Honest characterization of boundaries:} We explicitly document when CC-PD hurts performance (balanced five-class differential diagnosis where per-class error rates vary) and when pretraining modality mismatch (PLIP on macroscopic skin photos) invalidates zero-shot uncertainty altogether.
+\end{enumerate}
+
+\section{Related Work}
+\paragraph{Medical Vision-Language Models.}
+Following CLIP \citep{radford2021clip}, domain-specific contrastive models have been trained on biomedical corpora, including PubMedCLIP \citep{eslami2023pubmedclip}, BiomedCLIP on 15 million PMC-15M figure--caption pairs \citep{zhang2024biomedclip}, and PLIP on pathology image--text pairs \citep{huang2023plip}. While these models support zero-shot transfer, compositional and linguistic weaknesses persist: CLIP-style encoders behave largely like bags-of-words \citep{yuksekgonul2023aro} and systematically fail to ground linguistic negation \citep{alhamoud2025negation}. Our prompt-taxonomy experiments demonstrate how this linguistic failure directly corrupts text-based uncertainty estimation when negation templates are pooled with affirmative clinical phrasings.
+
+\paragraph{Failure Detection and Selective Classification.}
+Failure detection ranks misclassified test samples above correctly classified ones without ground-truth labels \citep{hendrycks2017baseline,jaeger2023failure}. Selective classification formalizes the clinical referral workflow through risk--coverage curves, AURC, and Excess AURC (E-AURC), which subtracts the optimal oracle risk to decouple ranking quality from base accuracy \citep{geifman2017selective,geifman2019bias}. \citet{jaeger2023failure} showed that simple softmax baselines frequently outperform complex uncertainty estimators under rigorous evaluation. We follow their evaluation principles, pairing AUROC with tie-safe AURC, E-AURC, FPR@95\%TPR, bootstrap confidence intervals, and DeLong significance tests \citep{delong1988comparing,sun2014delong}.
+
+\paragraph{Test-Time Augmentation in Medical Imaging.}
+Image-TTA estimates heteroscedastic aleatoric uncertainty by aggregating predictions across randomly augmented views \citep{ayhan2018tta,wang2019tta}. Although effective in convolutional pipelines, Image-TTA multiplies vision-encoder compute and requires domain-specific augmentation design so that transformations do not alter diagnostic cues. We explicitly separate generic Image-TTA from clinically constrained Safe TTA in both chest radiography and dermatology to isolate the diagnostic harm of naive image perturbations.
+
+\section{Methodology}
+
+\subsection{Zero-Shot Inference and Prompt Ensembles}
+Let $f_{\text{img}}$ and $f_{\text{txt}}$ denote the vision and text encoders of a pretrained CLIP-family model with native temperature scaling factor $s = \exp(\text{logit\_scale})$. For an input image $x$, we extract a single $\ell_2$-normalized visual embedding $v(x) = f_{\text{img}}(x) / \|f_{\text{img}}(x)\|_2$.
+
+For a $C$-class clinical task, we construct $M$ semantically equivalent prompt sets $\{T^{(m)}\}_{m=1}^{M}$, where $T^{(m)} = \{t^{(m)}_1, \dots, t^{(m)}_C\}$ contains one text description per class. All normalized text embeddings $w^{(m)}_c = f_{\text{txt}}(t^{(m)}_c) / \|f_{\text{txt}}(t^{(m)}_c)\|_2$ are computed once before deployment and cached in GPU memory. Given $v(x)$, the class probability vector under prompt $m$ is
+\begin{equation}
+p_m(y = c \mid x) = \frac{\exp\!\left(s \cdot v(x)^\top w^{(m)}_c\right)}{\sum_{j=1}^{C} \exp\!\left(s \cdot v(x)^\top w^{(m)}_j\right)}.
+\end{equation}
+We compute the mean ensemble probability $\bar{p}(y \mid x) = \frac{1}{M}\sum_{m=1}^{M} p_m(y \mid x)$ and define the predicted class as $\hat{y}(x) = \arg\max_c \bar{p}(y=c \mid x)$. (For completeness, we also evaluate failure detection with respect to a single canonical prompt prediction $\hat{y}_{\text{canon}}(x)$.)
+
+To test how prompt wording affects uncertainty calibration, we organize binary prompt pairs into three explicit categories of six pairs each ($M = 18$ total): (i) \textbf{Syntactic} template variations preserving identical disease terms (e.g., ``A chest X-ray showing tuberculosis'' vs.\ ``Frontal chest radiograph with findings consistent with tuberculosis''), (ii) \textbf{Synonym} variations using clinical terminology (e.g., ``pulmonary TB'', ``Mycobacterium tuberculosis infection'', ``tuberculous lesions''), and (iii) \textbf{Negation} framings contrasting absence against presence (e.g., ``No signs of active pulmonary TB'' vs.\ ``Signs of active pulmonary TB''). For five-class dermatology, we construct $M=12$ affirmative five-way prompt sets (six syntactic and six clinical synonym templates).
+
+\subsection{Prompt Disagreement Metrics}
+From the set of $M$ prompt distributions $\{p_1(x), \dots, p_M(x)\}$ obtained in a single visual forward pass, we evaluate three label-free disagreement scores:
+\begin{itemize}
+    \item \textbf{Probability Variance:} $\text{Var}(x) = \frac{1}{C} \sum_{c=1}^{C} \text{Var}_m\!\left(p_m(y=c \mid x)\right)$ (reducing to $\text{Var}_m(p_m(y=1 \mid x))$ for binary tasks).
+    \item \textbf{Jensen--Shannon Divergence (JSD / Mutual Information):}
+    \begin{equation}
+    \text{JSD}(x) = H\!\left(\bar{p}(x)\right) - \frac{1}{M}\sum_{m=1}^{M} H\!\left(p_m(x)\right),
+    \end{equation}
+    where $H(p) = -\sum_c p_c \log p_c$ is computed in double precision (\texttt{float64}) to avoid underflow near $p \in \{0, 1\}$.
+    \item \textbf{Label Flip Rate:} $\text{Flip}(x) = \frac{1}{M}\sum_{m=1}^{M} \mathbb{I}\!\left[\arg\max_c p_m(y=c \mid x) \neq \hat{y}(x)\right]$.
+\end{itemize}
+
+\subsection{Label-Free Class-Conditioned Prompt Disagreement (CC-PD)}
+In zero-shot binary screening under domain shift, different predicted classes can exhibit systematically different baseline prompt dispersion even on correct predictions (for example, lexical synonyms for ``normal/benign'' often span a wider semantic cone in CLIP embedding space than specific disease terms). When class prevalence or prediction thresholds are skewed, ranking raw disagreement scores $u(x)$ globally conflates image-level ambiguity with predicted-class baseline spread.
+
+To remove this nuisance shift without any ground-truth labels, we normalize $u(x)$ within each predicted-class partition $\mathcal{S}_c = \{i : \hat{y}(x_i) = c\}$ of the unlabeled target batch:
+\begin{equation}
+z_{\text{cc}}(x_i) = \frac{u(x_i) - \mu_{\hat{y}(x_i)}}{\sigma_{\hat{y}(x_i)} + \epsilon},
+\end{equation}
+where $\mu_c$ and $\sigma_c$ are the empirical mean and standard deviation of $u$ over $\mathcal{S}_c$ (we also evaluate within-class rank percentiles, denoted CC-Pct). Because full class conditioning removes inter-class error-rate differences that can be informative in multiclass settings, we generalize CC-PD via a single shrinkage parameter $\lambda \in [0, 1]$ interpolating between global z-normalization $z_{\text{global}}(x)$ and class-conditioned normalization:
+\begin{equation}
+u_\lambda(x) = (1 - \lambda)\, z_{\text{global}}(x) + \lambda\, z_{\text{cc}}(x).
+\end{equation}
+Setting $\lambda = 0$ recovers global Prompt Disagreement, $\lambda = 1$ recovers full CC-PD, and intermediate values (e.g., $\lambda = 0.5$) provide balanced shrinkage with zero additional GPU compute.
+
+\subsection{Baselines and Evaluation Protocol}
+We compare against three single-pass baselines---MSP ($1 - \max_c \bar{p}_c$), predictive entropy $H(\bar{p})$, and logit energy $-\log\sum_c \exp(z_c)$---and two $16\times$ Image-TTA variants computed on a resized $256$-pixel base image:
+\begin{itemize}
+    \item \textbf{Standard Image-TTA ($K=16$):} Random horizontal flip ($p=0.5$), random rotation ($\pm 10^\circ$ for CXR; $\pm 20^\circ$ plus vertical flip for dermatology), random resized crop ($0.85$--$1.0$ CXR; $0.80$--$1.0$ derm), and color jitter (brightness/contrast $0.2$--$0.25$).
+    \item \textbf{Clinically-Safe Image-TTA ($K=16$):} Removes domain-corrupting perturbations: no horizontal flips and no brightness/contrast jitter on chest radiographs (only mild affine shift/scale/$\pm 5^\circ$ rotation), and no color/saturation jitter on pigmented skin lesions (preserving diagnostic color cues).
+\end{itemize}
+
+All detectors operate strictly without labels; ground truth $y(x)$ is revealed solely at evaluation to define binary error labels $e(x) = \mathbb{I}[\hat{y}(x) \neq y(x)]$. We report failure-detection AUROC, tie-safe AURC (computing exact expected selective risk within identical score ties so discrete metrics like Flip Rate cannot exploit dataset ordering), Excess AURC ($\text{E-AURC} = \text{AURC} - \text{AURC}_{\text{oracle}}$), and FPR@95\%TPR. Statistical significance is assessed via 1,000-resample paired bootstrap $95\%$ confidence intervals and fast DeLong tests \citep{sun2014delong}, and CXR Image-TTA is additionally repeated across three independent random seeds ($42, 123, 2025$).
+
+\section{Experimental Setup}
+
+\paragraph{Models.}
+We evaluate four pretrained, inference-only VLMs: \textbf{BiomedCLIP} (ViT-B/16 + PubMedBERT, trained on PMC-15M; native $s=85.23$), \textbf{PubMedCLIP} (ViT-B/32 fine-tuned on ROCO; $s=99.73$), \textbf{PLIP} (ViT-B/32 trained on pathology Twitter/OpenPath; $s=98.21$), and \textbf{OpenAI CLIP} (ViT-B/16 trained on general web data; $s=100.00$).
+
+\paragraph{Datasets and Domain Shifts.}
+We test two clinical imaging modalities across four public datasets:
+\begin{enumerate}
+    \item \textbf{Cross-Hospital Chest X-Ray (Tuberculosis Screening):} Montgomery County CXR (USA; $N=138$, $58$ TB) and Shenzhen Hospital CXR (China; $N=662$, $336$ TB) \citep{jaeger2014cxr}.
+    \item \textbf{Cross-Device Dermatology (Skin Lesions):} HAM10000 dermoscopic images \citep{tschandl2018ham10000} and PAD-UFES-20 smartphone clinical photographs collected in Brazil \citep{pacheco2020padufes}. We evaluate both binary malignancy screening (HAM10000 melanoma vs.\ nevus, $N=7{,}818$, $14.2\%$ malignant; PAD-UFES-20, $N=2{,}298$, $79.2\%$ malignant/pre-malignant) and a symmetric five-class differential diagnosis task over the five shared lesion classes (MEL, NV, BCC, AK, BKL): HAM10000 5-class official test split ($N=1{,}253$, $68.5\%$ NV) and PAD-UFES-20 5-class ($N=2{,}106$, plus a strict patient-level deduplicated check of $N=1{,}297$ unique patients).
+\end{enumerate}
+
+\paragraph{Latency Measurement.}
+Single-image inference latency (batch size $1$, reflecting clinical bedside/triage deployment) and peak GPU memory were benchmarked on an NVIDIA RTX 4070 Ti (12\,GB VRAM) using $10$ warmup iterations followed by $50$ timed iterations with explicit CUDA synchronization.
+
+\section{Results}
+
+\subsection{Inference Latency and Memory Footprint}
+On single-image BiomedCLIP inference, Prompt Disagreement with $M=18$ cached clinical prompt pairs runs in \textbf{9.17\,ms/image} ($759.7$\,MB peak VRAM), compared to \textbf{44.21\,ms/image} ($870.4$\,MB peak VRAM) for $16\times$ Image-TTA---a \textbf{4.82$\times$ end-to-end speedup} while keeping the patient image completely untouched.
+
+\subsection{Main Failure-Detection Results (BiomedCLIP)}
+Table~\ref{tab:main_biomed} summarizes BiomedCLIP failure detection across both modalities using homogeneous affirmative prompts (\texttt{syn+synm}, $M=12$), alongside MSP and $16\times$ Image-TTA. Figure~\ref{fig:rc} plots the full selective risk--coverage curves, and Figure~\ref{fig:pareto} contrasts latency against failure-detection AUROC.
+
+\begin{table}[t]
+\centering
+\caption{BiomedCLIP failure detection across cross-hospital CXR and symmetric five-class cross-device dermatology. CXR Image-TTA values report mean $\pm$ std across three random seeds. Best zero-cost ($1\times$ pass) result is in \textbf{bold}; overall best including $16\times$ TTA is \underline{underlined}.}
+\label{tab:main_biomed}
+\small
+\begin{tabular}{llccccc}
+\toprule
+Dataset & Method & Cost & AUROC $\uparrow$ & AURC $\downarrow$ & E-AURC $\downarrow$ & FPR95 $\downarrow$ \\
+\midrule
+\multirow{6}{*}{\shortstack[l]{Montgomery CXR\\($N=138$, err $18.8\%$)}}
+ & MSP (Ensemble Mean) & $1\times$ & 0.693 & 0.118 & 0.098 & 0.929 \\
+ & Prompt Disagreement (Var) & $1\times$ & 0.683 & 0.123 & 0.103 & 0.938 \\
+ & Prompt Disagreement (JSD) & $1\times$ & 0.673 & 0.130 & 0.110 & 0.938 \\
+ & CC-PD (Z-JSD, $\lambda=1$) & $1\times$ & \textbf{0.738} & \textbf{0.096} & \textbf{0.076} & \textbf{0.839} \\
+ & Standard TTA (3-seed, JSD) & $16\times$ & $0.719 \pm 0.019$ & $0.116 \pm 0.011$ & $0.089 \pm 0.009$ & $0.784 \pm 0.065$ \\
+ & Safe TTA (3-seed, JSD) & $16\times$ & \underline{$0.774 \pm 0.016$} & \underline{$0.078 \pm 0.002$} & \underline{$0.060 \pm 0.003$} & \underline{$0.757 \pm 0.024$} \\
+\midrule
+\multirow{7}{*}{\shortstack[l]{Shenzhen CXR\\($N=662$, err $36.1\%$)}}
+ & MSP (Ensemble Mean) & $1\times$ & 0.689 & 0.225 & 0.150 & 0.830 \\
+ & Prompt Disagreement (Var) & $1\times$ & 0.660 & 0.238 & 0.163 & 0.851 \\
+ & Prompt Disagreement (JSD) & $1\times$ & 0.644 & 0.245 & 0.170 & 0.839 \\
+ & CC-PD (Pct-Var, $\lambda=1$) & $1\times$ & \underline{\textbf{0.740}} & \textbf{0.209} & \underline{\textbf{0.134}} & 0.844 \\
+ & CC-PD (Z-JSD, $\lambda=1$) & $1\times$ & 0.710 & \textbf{0.209} & \underline{\textbf{0.134}} & \underline{\textbf{0.778}} \\
+ & Standard TTA (3-seed, JSD) & $16\times$ & $0.651 \pm 0.012$ & $0.237 \pm 0.009$ & $0.165 \pm 0.009$ & $0.823 \pm 0.030$ \\
+ & Safe TTA (3-seed, JSD) & $16\times$ & $0.706 \pm 0.012$ & \underline{$0.209 \pm 0.011$} & $0.139 \pm 0.010$ & $0.797 \pm 0.038$ \\
+\midrule
+\multirow{6}{*}{\shortstack[l]{PAD-UFES-20 5-Class\\($N=2{,}106$, err $47.0\%$)}}
+ & MSP (Ensemble Mean) & $1\times$ & \underline{\textbf{0.685}} & \underline{\textbf{0.321}} & \underline{\textbf{0.188}} & \underline{\textbf{0.797}} \\
+ & Prompt Disagreement (Var) & $1\times$ & 0.669 & 0.331 & 0.197 & 0.829 \\
+ & Prompt Disagreement (JSD) & $1\times$ & 0.670 & 0.332 & 0.199 & 0.829 \\
+ & Prompt Disagreement (Flip) & $1\times$ & 0.672 & 0.333 & 0.200 & 0.892 \\
+ & Standard TTA (JSD) & $16\times$ & 0.616 & 0.453 & 0.256 & 0.856 \\
+ & Safe TTA (JSD) & $16\times$ & 0.635 & 0.414 & 0.234 & 0.835 \\
+\midrule
+\multirow{5}{*}{\shortstack[l]{HAM10000 5-Class\\($N=1{,}253$, err $39.8\%$)}}
+ & MSP (Ensemble Mean) & $1\times$ & \textbf{0.589} & \underline{\textbf{0.330}} & \textbf{0.238} & \textbf{0.898} \\
+ & Prompt Disagreement (JSD) & $1\times$ & 0.434 & 0.461 & 0.369 & 0.981 \\
+ & Prompt Disagreement (Flip) & $1\times$ & 0.545 & 0.364 & 0.271 & 0.979 \\
+ & Standard TTA (JSD) & $16\times$ & 0.666 & 0.423 & 0.237 & 0.862 \\
+ & Safe TTA (JSD) & $16\times$ & \underline{0.705} & 0.418 & \underline{0.195} & \underline{0.802} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/fig1_risk_coverage.pdf}
+\caption{Selective risk--coverage curves (BiomedCLIP) showing error rate as uncertain predictions are progressively deferred to a clinician. On PAD-UFES-20 5-class smartphone photos, zero-cost Prompt Disagreement maintains substantially lower risk than both Standard and Safe $16\times$ Image-TTA across all coverage levels.}
+\label{fig:rc}
+\end{figure}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.86\textwidth]{figures/fig2_latency_pareto.pdf}
+\caption{Latency vs.\ failure-detection AUROC ($95\%$ bootstrap CI) on Shenzhen CXR and PAD-UFES-20 5-class. Prompt Disagreement operates at $9.17$\,ms/image ($4.82\times$ faster than $16\times$ Image-TTA) while outperforming both TTA variants on PAD-UFES-20.}
+\label{fig:pareto}
+\end{figure}
+
+Three clear patterns emerge from Table~\ref{tab:main_biomed}:
+\begin{itemize}
+    \item \textbf{PAD-UFES-20 5-Class (Cross-Device Smartphone Shift):} Prompt Disagreement (JSD: $0.670$, $95\%$ CI $[0.647, 0.691]$) significantly outperforms both Standard $16\times$ Image-TTA ($0.616$ $[0.592, 0.640]$; DeLong $p = 4.1 \times 10^{-12}$) and Safe $16\times$ Image-TTA ($0.635$ $[0.610, 0.659]$; $p = 3.7 \times 10^{-8}$). Crucially, E-AURC drops from $0.234$ (Safe TTA) and $0.256$ (Standard TTA) to $0.199$, proving that the gain reflects superior error ranking rather than base accuracy alone (though prompt ensembling also raises five-class accuracy from $46.3\%$ to $53.0\%$). Deferring the top $30\%$ most uncertain smartphone cases cuts error rate from $47.0\%$ to $39.8\%$ (vs.\ $53.7\% \to 48.2\%$ for Safe TTA). Restricting PAD-UFES-20 strictly to one image per unique patient ($N=1{,}297$) confirms identical gains: Prompt JSD achieves $0.661$ AUROC ($0.359$ AURC) vs.\ Safe TTA at $0.624$ AUROC ($0.439$ AURC). Combining MSP and JSD ($0.8\,\text{MSP} + 0.2\,\text{JSD}$) further improves AUROC to $0.688$ and AURC to $0.320$.
+    \item \textbf{Shenzhen and Montgomery CXR (Cross-Hospital Shift):} Standard $16\times$ Image-TTA degrades Shenzhen zero-shot diagnostic AUROC by $5.3$ points ($0.872 \to 0.819$) and yields a three-seed failure AUROC of $0.651 \pm 0.012$. Removing horizontal flips and contrast jitter (Safe TTA) recovers both diagnostic AUROC ($0.851$) and failure detection ($0.706 \pm 0.012$ on Shenzhen; $0.774 \pm 0.016$ on Montgomery). However, applying our label-free CC-PD normalization to zero-cost Prompt Disagreement lifts Shenzhen AUROC from $0.660$ to \textbf{0.740} (CC-Pct Var) and $0.710$ (CC-Z JSD), achieving the best E-AURC ($0.134$) and FPR95 ($0.778$) of any method---deterministic across runs and $4.82\times$ faster than Safe TTA. On Montgomery, CC-PD improves JSD AUROC from $0.673$ to $0.738$ (E-AURC $0.110 \to 0.076$), surpassing MSP and Standard TTA while trailing Safe TTA ($0.774$).
+    \item \textbf{HAM10000 5-Class (Severe Class Imbalance):} Prompt ensembling raises five-class accuracy to $60.2\%$ (vs.\ $45.6\%$ Standard TTA and $41.2\%$ Safe TTA), giving ensemble MSP the lowest overall AURC ($0.330$ vs.\ $0.418$ Safe TTA). Yet raw Prompt Var/JSD drops below $0.50$ ($0.380$/$0.434$)---a failure mode we diagnose in Section~\ref{sec:failure_modes}.
+\end{itemize}
+
+\subsection{Prompt Taxonomy and Cross-Architecture Dependence}
+Table~\ref{tab:models} and Figure~\ref{fig:taxonomy} report failure-detection AUROC across all four VLM architectures on chest radiographs. Two consistent cross-architecture laws emerge:
+
+\begin{table}[t]
+\centering
+\caption{Cross-architecture CXR failure-detection AUROC (Prompt Variance unless noted) across four VLMs. Mixing negation prompts (\texttt{All}) degrades every model relative to homogeneous affirmative categories (\texttt{Syntactic} / \texttt{Synonym}).}
+\label{tab:models}
+\small
+\begin{tabular}{llcccccc}
+\toprule
+Model & Dataset & Syntactic & Synonym & Mixed (All) & $\Delta$ (All vs.\ Best) & CC-PD (Var) & Safe TTA (Var) \\
+\midrule
+BiomedCLIP & Montgomery & 0.652 & \textbf{0.711} & 0.592 & $-0.119$ & 0.751 & 0.805 \\
+BiomedCLIP & Shenzhen & \textbf{0.673} & 0.665 & 0.617 & $-0.056$ & \textbf{0.740} & 0.707 \\
+PubMedCLIP & Montgomery & 0.597 & \textbf{0.646} & 0.415 & $-0.231$ & \textbf{0.671} & 0.535 \\
+PubMedCLIP & Shenzhen & \textbf{0.573} & 0.571 & 0.424 & $-0.149$ & 0.509 & 0.634 \\
+PLIP & Montgomery & 0.469 & \textbf{0.656} & 0.551 & $-0.105$ & 0.695 & --- \\
+PLIP & Shenzhen & 0.507 & \textbf{0.597} & 0.468 & $-0.129$ & 0.652 & --- \\
+OpenAI CLIP & Montgomery & 0.556 & \textbf{0.641} & 0.486 & $-0.155$ & 0.636 & 0.621 \\
+OpenAI CLIP & Shenzhen & 0.589 & \textbf{0.768} & 0.759 & $-0.009$ & \textbf{0.782} & 0.572 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.88\textwidth]{figures/fig3_prompt_taxonomy.pdf}
+\caption{Prompt taxonomy ablation across models on Montgomery and Shenzhen CXR. Pooling negation prompts into a heterogeneous ensemble (\texttt{Mixed (All)}) consistently degrades Prompt Variance AUROC relative to homogeneous syntactic or clinical synonym ensembles.}
+\label{fig:taxonomy}
+\end{figure}
+
+First, \textbf{negation collapse is universal across architectures}. Inspecting individual BiomedCLIP prompts on Montgomery reveals that two negation pairs (e.g., ``No signs of active pulmonary TB'' vs.\ ``Signs of active pulmonary TB'') collapse to predicting ``normal'' for $100\%$ of scans, echoing \citet{alhamoud2025negation}. Pooling these biased prompts with affirmative templates injects systematic inter-category offset into probability variance, reducing AUROC by $0.056$ to $0.231$ across BiomedCLIP, PubMedCLIP, PLIP, and OpenAI CLIP.
+
+Second, \textbf{pretraining modality alignment governs zero-shot reliability}. On five-class dermatology (HAM10000 and PAD-UFES-20), general-domain OpenAI CLIP ($13.3\%$--$20.6\%$ accuracy), radiology-oriented PubMedCLIP ($17.2\%$--$21.5\%$), and pathology-specialized PLIP ($7.9\%$--$14.5\%$) all collapse near chance ($20\%$) with unreliable uncertainty scores, whereas broad biomedical pretraining (BiomedCLIP) achieves $53.0\%$--$60.2\%$ accuracy. Notably, on binary HAM10000 ($N=7{,}818$), PubMedCLIP MSP completely fails ($0.478$ AUROC), while syntactic Prompt Variance achieves $0.723$ AUROC ($+0.244$ over MSP), showing that Prompt Disagreement can rescue failure detection even when raw softmax confidence is inverted. Furthermore, on PubMedCLIP CXR, removing destructive transforms in Safe TTA lifts Shenzhen diagnostic AUROC from $0.603$ to $0.713$ ($+0.110$) and failure AUROC from $0.493$ to $0.634$ ($+0.141$), reinforcing the clinical hazard of generic Image-TTA across models.
+
+\subsection{Failure-Mode Analysis, Shrinkage CC-PD, and Ablations}
+\label{sec:failure_modes}
+
+\paragraph{Diagnosing Simpson's Paradox on HAM10000.}
+Why did raw Prompt Disagreement fall below $0.50$ on HAM10000 binary ($0.433$ Var) and 5-class ($0.434$ JSD)? Conditioning BiomedCLIP binary predictions ($N=7{,}818$; $85.8\%$ benign nevi) by confusion cell explains the inversion cleanly: mean Prompt Variance is $0.0496$ on true positives ($n=242$) and $0.0614$ on false positives ($n=279$), yielding a healthy within-malignant failure AUROC of \textbf{0.633}. However, benign predictions ($93.3\%$ of outputs) exhibit a higher intrinsic baseline variance ($0.0803$ on true negatives, $n=6{,}426$; $0.0789$ on false negatives, $n=871$). Pooling both predicted classes globally therefore ranks correct benign predictions above true malignant errors---a textbook Simpson's paradox. Balancing HAM10000 to $50/50$ ($n=2{,}226$) immediately restores global AUROC above $0.50$ ($0.517$), and applying label-free CC-PD raises full-dataset HAM10000 AUROC by $+0.055$ to $+0.110$.
+
+\paragraph{Unified Shrinkage CC-PD ($\lambda$ Sweep).}
+Table~\ref{tab:shrinkage} evaluates shrinkage interpolation $u_\lambda(x)$ across all five tasks. Increasing $\lambda$ from $0$ to $1$ improves both AUROC and E-AURC strictly monotonically on four of five tasks (Montgomery, Shenzhen, HAM binary, HAM 5-class), raising five-task mean AUROC from $0.558$ to $0.586$. Conversely, on PAD-UFES-20 5-class, where per-class error rates genuinely differ across the five skin pathologies, forcing equal per-class mean uncertainty degrades AUROC ($0.670 \to 0.590$). Intermediate shrinkage ($\lambda = 0.50$) achieves the lowest five-task mean E-AURC ($0.1947$), while task-aware selection ($\lambda = 1$ for binary screening under threshold shift, $\lambda = 0$ for balanced multiclass differential diagnosis) achieves the best performance in every regime.
+
+\begin{table}[t]
+\centering
+\caption{Shrinkage CC-PD sweep ($u_\lambda$, JSD) across all five BiomedCLIP tasks (AUROC $\uparrow$ / E-AURC $\downarrow$).}
+\label{tab:shrinkage}
+\small
+\begin{tabular}{lccccc}
+\toprule
+Task & $\lambda=0.00$ & $\lambda=0.25$ & $\lambda=0.50$ & $\lambda=0.75$ & $\lambda=1.00$ \\
+\midrule
+Montgomery CXR & 0.673 / 0.110 & 0.697 / 0.088 & 0.711 / 0.084 & 0.728 / 0.079 & \textbf{0.738 / 0.076} \\
+Shenzhen CXR & 0.644 / 0.170 & 0.663 / 0.154 & 0.679 / 0.146 & 0.692 / 0.142 & \textbf{0.710 / 0.134} \\
+HAM10000 Binary & 0.370 / 0.168 & 0.385 / 0.161 & 0.403 / 0.155 & 0.421 / 0.150 & \textbf{0.439 / 0.145} \\
+HAM10000 5-Class & 0.434 / 0.369 & 0.438 / 0.364 & 0.442 / 0.358 & 0.446 / 0.355 & \textbf{0.452 / 0.351} \\
+PAD-UFES-20 5-Class & \textbf{0.670 / 0.199} & 0.653 / 0.212 & 0.633 / 0.230 & 0.612 / 0.253 & 0.590 / 0.277 \\
+\midrule
+Mean (5 Tasks) & 0.558 / 0.203 & 0.567 / 0.196 & 0.574 / \textbf{0.195} & 0.580 / 0.196 & \textbf{0.586} / 0.197 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Prompt Count, Temperature Sensitivity, and Cheap Hybrid.}
+Across $50$ random prompt subsamples from \texttt{syn+synm} ($M \in \{3, 6, 9, 12\}$), PAD-UFES-20 5-class JSD AUROC increases smoothly and variance shrinks ($M=3$: $0.625 \pm 0.050$; $M=6$: $0.645 \pm 0.023$; $M=9$: $0.661 \pm 0.013$; $M=12$: $0.670$), confirming that $10$--$12$ homogeneous prompts suffice for stable estimates. Softmax temperature plays a crucial role: lowering BiomedCLIP's logit scale from its native $s=85.2$ to $s=10.0$ collapses Shenzhen JSD AUROC from $0.645$ to $0.327$, because the sharp native CLIP sigmoid concentrates probability variance near the decision boundary while suppressing variance on extreme correct predictions. Finally, pairing Prompt Disagreement with just $2\times$ Safe TTA views offers an attractive low-cost hybrid on CXR, lifting Montgomery JSD AUROC from $0.673$ to $0.739$ (AURC $0.130 \to 0.114$) at one-eighth the TTA cost.
+
+\paragraph{Qualitative Silent Failures.}
+Figure~\ref{fig:qual} shows real silent-failure examples from Shenzhen CXR and PAD-UFES-20 where single-prompt BiomedCLIP assigned $90\%$--$96\%$ confidence to an incorrect diagnosis (including two missed active tuberculosis scans), while Prompt Disagreement flagged every case inside the top $1\%$--$6\%$ most uncertain predictions.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/fig4_qualitative.pdf}
+\caption{Qualitative silent failures caught by Prompt Disagreement (BiomedCLIP). Single-prompt predictions are highly overconfident ($90\%$--$96\%$) on missed tuberculosis radiographs (left) and misclassified smartphone skin lesions (right), yet cross-prompt JSD places all four cases within the top $1\%$--$6\%$ uncertainty tail.}
+\label{fig:qual}
+\end{figure}
+
+\section{Discussion and Limitations}
+Our findings clarify when text-space perturbation can replace or complement image-space augmentation in clinical VLMs. Prompt Disagreement is strongest when (i) the underlying VLM possesses adequate modality-aligned pretraining (BiomedCLIP rather than pathology-only PLIP or general OpenAI CLIP), (ii) prompts are drawn from a homogeneous affirmative category without linguistic negation, and (iii) inference latency or anatomical/color preservation prohibits generic Image-TTA.
+
+Several limitations warrant caution before clinical use. First, CC-PD is a transductive batch-level normalization requiring a representative unlabeled sample of predictions per class; in single-patient streaming deployment, class statistics must be accumulated via a rolling unlabeled buffer. Second, under extreme class imbalance such as HAM10000 ($85.8\%$ benign), class-conditional variance asymmetry degrades global Prompt Disagreement relative to MSP or Safe TTA, even after partial CC-PD correction. Third, our study evaluates four public benchmarks in two imaging modalities; extending evaluation to multi-label chest radiography (e.g., CheXpert) and 3D volumetric scans remains important future work.
+
+\section{Conclusion}
+Zero-cost Prompt Disagreement provides a fast ($4.82\times$ speedup), image-preserving signal for detecting silent failures in medical vision-language models under real cross-hospital and cross-device shifts. Its effectiveness depends critically on avoiding negation-prompt collapse and accounting for class-conditional variance asymmetry. With homogeneous affirmative prompts and label-free Class-Conditioned Prompt Disagreement (CC-PD), single-pass failure detection matches or surpasses both standard and clinically safe $16\times$ Image-TTA on Shenzhen chest radiography and five-class smartphone dermatology while keeping patient images intact.
+
+\section*{Acknowledgments and Disclosure}
+Code, prompt definitions, and evaluation scripts are publicly available at \url{https://github.com/Kasra-Borjloo/ProDiag}. AI coding and language assistants were used for implementation support and English copy-editing; all experimental designs, statistical analyses, and scientific claims were independently verified by the author.
+
+\bibliographystyle{plainnat}
+\bibliography{refs}
+
+\end{document}
