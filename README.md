@@ -2,7 +2,8 @@
 
 Label-free failure detection in medical Vision-Language Models (`BiomedCLIP`, `PubMedCLIP`, `PLIP`, `OpenAI CLIP`) under cross-hospital and cross-device domain shifts using single-pass Prompt Disagreement and label-free Class-Conditioned Prompt Disagreement (CC-PD).
 
-**Project Page & Interactive Demo:** https://kasra-borjloo.github.io/ProDiag/
+**Project Page & Interactive Demo:** https://kasra-borjloo.github.io/ProDiag/  
+**Paper (PDF):** https://kasra-borjloo.github.io/ProDiag/ProDiag_paper.pdf
 
 ## Overview
 
