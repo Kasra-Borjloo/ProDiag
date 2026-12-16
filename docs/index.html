@@ -3,608 +3,369 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>ProDiag — Single-Pass Prompt Disagreement for Medical VLMs</title>
+  <title>ProDiag — Single-Pass Prompt Disagreement</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
   <style>
     :root {
-      --bg-base: #050508;
-      --bg-surface: #0b0b14;
-      --bg-card: #121020;
-      --glass-bg: rgba(18, 14, 32, 0.68);
-      --glass-hover: rgba(26, 20, 48, 0.82);
-      --glass-border: rgba(168, 85, 247, 0.22);
-      --glass-border-hover: rgba(192, 132, 252, 0.55);
-      --border-dim: rgba(255, 255, 255, 0.08);
-
-      --purple: #7c3aed;
-      --violet: #a855f7;
-      --violet-soft: #c084fc;
-      --cyan: #06b6d4;
-      --emerald: #10b981;
-      --rose: #ef4444;
-      --amber: #f59e0b;
-
-      --text: #f8fafc;
+      --bg: #08080c;
+      --surface: #101018;
+      --surface-2: #151521;
+      --border: rgba(255, 255, 255, 0.09);
+      --border-strong: rgba(168, 85, 247, 0.45);
+      --accent: #a855f7;
+      --accent-soft: #c084fc;
+      --text: #f1f5f9;
       --text-sec: #cbd5e1;
       --muted: #94a3b8;
       --dim: #64748b;
-
-      --ease: cubic-bezier(0.16, 1, 0.3, 1);
-      --radius-md: 14px;
-      --radius-lg: 20px;
+      --err: #f87171;
+      --ok: #34d399;
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; }
-
     html {
       scroll-behavior: smooth;
-      scroll-padding-top: 84px;
-      background: var(--bg-base);
+      scroll-padding-top: 72px;
+      background: var(--bg);
       color-scheme: dark;
-      scrollbar-width: thin;
-      scrollbar-color: var(--violet) #07070a;
     }
-    ::-webkit-scrollbar { width: 8px; height: 8px; }
-    ::-webkit-scrollbar-track { background: #07070a; }
-    ::-webkit-scrollbar-thumb {
-      background: linear-gradient(180deg, #7c3aed 0%, #a855f7 60%, #06b6d4 100%);
-      border-radius: 999px;
-    }
-
     body {
-      background: radial-gradient(ellipse at 50% -8%, rgba(124, 58, 237, 0.16) 0%, rgba(11, 11, 20, 0.96) 44%, var(--bg-base) 100%);
-      background-color: var(--bg-base);
+      background: var(--bg);
       color: var(--text);
       font-family: "Inter", -apple-system, BlinkMacSystemFont, sans-serif;
-      font-size: 15.5px;
+      font-size: 15px;
       line-height: 1.7;
-      min-height: 100vh;
-      overflow-x: hidden;
-      position: relative;
+      -webkit-font-smoothing: antialiased;
     }
-    body::before {
-      content: "";
-      position: fixed;
-      top: -120px;
-      left: 50%;
-      transform: translateX(-50%);
-      width: min(760px, 100vw);
-      height: 460px;
-      background: radial-gradient(circle, rgba(168, 85, 247, 0.11) 0%, transparent 70%);
-      pointer-events: none;
-      z-index: 0;
-    }
+    a { color: var(--accent-soft); text-decoration: none; }
+    a:hover { text-decoration: underline; }
 
-    a { color: inherit; text-decoration: none; transition: all 0.25s var(--ease); }
-
-    /* Sticky Frosted Header */
+    /* Minimal Topbar */
     header.topbar {
       position: sticky;
       top: 0;
-      z-index: 100;
-      backdrop-filter: blur(14px);
-      -webkit-backdrop-filter: blur(14px);
-      background: rgba(8, 8, 14, 0.88);
-      border-bottom: 1px solid var(--border-dim);
-      box-shadow: 0 4px 24px rgba(0, 0, 0, 0.55);
+      z-index: 50;
+      background: rgba(8, 8, 12, 0.86);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
     }
     .topbar-inner {
-      max-width: 1120px;
+      max-width: 920px;
       margin: 0 auto;
-      padding: 0 24px;
-      height: 68px;
+      padding: 0 20px;
+      height: 54px;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 16px;
     }
     .brand {
-      display: inline-flex;
-      align-items: center;
-      gap: 10px;
-      font-family: "Space Grotesk", sans-serif;
-      font-size: 1.25rem;
-      font-weight: 700;
-      letter-spacing: -0.02em;
-      color: #fff;
-      text-shadow: 0 0 18px rgba(168, 85, 247, 0.55);
-    }
-    .brand-dot {
-      width: 10px;
-      height: 10px;
-      border-radius: 50%;
-      background: linear-gradient(135deg, var(--violet), var(--cyan));
-      box-shadow: 0 0 12px rgba(168, 85, 247, 0.8);
-    }
-    nav.nav-links {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-    }
-    nav.nav-links a {
-      padding: 7px 13px;
-      border-radius: 999px;
-      font-size: 0.88rem;
-      font-weight: 500;
-      color: var(--muted);
-    }
-    nav.nav-links a:hover {
-      color: #fff;
-      background: rgba(168, 85, 247, 0.12);
-    }
-    .nav-cta {
-      padding: 8px 16px;
-      border-radius: 999px;
-      font-size: 0.86rem;
       font-weight: 600;
-      background: linear-gradient(135deg, var(--purple), var(--violet));
-      color: #fff;
-      box-shadow: 0 0 20px rgba(124, 58, 237, 0.45);
+      font-size: 0.95rem;
+      color: var(--text);
+      letter-spacing: -0.01em;
     }
-    .nav-cta:hover {
-      transform: translateY(-1px);
-      box-shadow: 0 0 28px rgba(168, 85, 247, 0.7);
-    }
-    @media (max-width: 720px) { nav.nav-links { display: none; } }
+    .brand:hover { text-decoration: none; color: #fff; }
+    nav.nav-links { display: flex; gap: 20px; font-size: 0.86rem; }
+    nav.nav-links a { color: var(--muted); }
+    nav.nav-links a:hover { color: var(--text); text-decoration: none; }
+    @media (max-width: 600px) { nav.nav-links { gap: 12px; font-size: 0.8rem; } }
 
-    .wrap {
-      max-width: 1080px;
-      margin: 0 auto;
-      padding: 0 24px 5rem;
-      position: relative;
-      z-index: 1;
-    }
+    .wrap { max-width: 920px; margin: 0 auto; padding: 3rem 20px 4.5rem; }
 
     /* Hero */
-    .hero {
-      padding: 4.2rem 0 2.6rem;
-      text-align: center;
-    }
-    .eyebrow {
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      padding: 5px 14px;
-      border-radius: 999px;
-      background: rgba(168, 85, 247, 0.1);
-      border: 1px solid var(--glass-border);
-      color: var(--violet-soft);
-      font-size: 0.8rem;
-      font-weight: 600;
-      letter-spacing: 0.04em;
-      text-transform: uppercase;
-      margin-bottom: 1.25rem;
-    }
+    .hero { margin-bottom: 2.5rem; }
     h1 {
-      font-family: "Space Grotesk", sans-serif;
-      font-size: clamp(1.9rem, 3.6vw, 2.85rem);
+      font-size: clamp(1.55rem, 3vw, 2.15rem);
       font-weight: 700;
-      line-height: 1.18;
-      letter-spacing: -0.025em;
-      max-width: 900px;
-      margin: 0 auto 1.1rem;
-      background: linear-gradient(180deg, #ffffff 25%, #cbd5e1 100%);
-      -webkit-background-clip: text;
-      -webkit-text-fill-color: transparent;
-    }
-    .author-line {
-      font-size: 1rem;
-      color: var(--text-sec);
-      margin-bottom: 1.75rem;
-    }
-    .author-line a {
-      color: var(--violet-soft);
-      font-weight: 600;
-    }
-    .author-line a:hover {
+      line-height: 1.25;
+      letter-spacing: -0.02em;
       color: #fff;
-      text-shadow: 0 0 14px rgba(168, 85, 247, 0.7);
+      margin-bottom: 0.85rem;
     }
-    .hero-actions {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 10px;
-      justify-content: center;
+    .meta {
+      font-size: 0.94rem;
+      color: var(--muted);
+      margin-bottom: 1.35rem;
     }
+    .meta a { color: var(--text); font-weight: 500; }
+    .actions { display: flex; flex-wrap: wrap; gap: 8px; }
     .btn {
       display: inline-flex;
       align-items: center;
-      gap: 8px;
-      padding: 10px 20px;
-      border-radius: 12px;
-      font-size: 0.9rem;
-      font-weight: 600;
-      border: 1px solid var(--glass-border);
-      background: var(--glass-bg);
-      backdrop-filter: blur(12px);
+      padding: 7px 14px;
+      border-radius: 7px;
+      font-size: 0.85rem;
+      font-weight: 500;
+      border: 1px solid var(--border);
+      background: var(--surface);
       color: var(--text);
+      transition: border-color 0.15s, background 0.15s;
     }
-    .btn:hover {
-      border-color: var(--glass-border-hover);
-      background: var(--glass-hover);
-      transform: translateY(-2px);
-    }
+    .btn:hover { border-color: rgba(255, 255, 255, 0.25); background: var(--surface-2); text-decoration: none; }
     .btn.primary {
-      background: linear-gradient(135deg, var(--purple), var(--violet));
-      border-color: rgba(192, 132, 252, 0.45);
-      box-shadow: 0 8px 24px rgba(124, 58, 237, 0.35);
+      background: #f8fafc;
+      color: #08080c;
+      border-color: #f8fafc;
+      font-weight: 600;
     }
-    .btn.primary:hover {
-      box-shadow: 0 10px 30px rgba(168, 85, 247, 0.55);
-    }
+    .btn.primary:hover { background: #e2e8f0; border-color: #e2e8f0; }
 
-    /* Metric Cards */
-    .kpi-grid {
-      display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      gap: 14px;
-      margin: 2rem 0 3rem;
-    }
-    @media (max-width: 860px) { .kpi-grid { grid-template-columns: repeat(2, 1fr); } }
-    @media (max-width: 480px) { .kpi-grid { grid-template-columns: 1fr; } }
-
-    .glass-card {
-      background: var(--glass-bg);
-      backdrop-filter: blur(16px);
-      -webkit-backdrop-filter: blur(16px);
-      border: 1px solid var(--glass-border);
-      border-radius: var(--radius-md);
-      padding: 1.2rem 1.25rem;
-      box-shadow: 0 8px 28px rgba(0, 0, 0, 0.4);
-      transition: border-color 0.25s var(--ease), transform 0.25s var(--ease);
-    }
-    .kpi-card:hover {
-      border-color: var(--glass-border-hover);
-      transform: translateY(-2px);
-    }
-    .kpi-val {
-      font-family: "Space Grotesk", sans-serif;
-      font-size: 1.55rem;
-      font-weight: 700;
-      color: #fff;
-      line-height: 1.15;
-    }
-    .kpi-val.purple { color: var(--violet-soft); }
-    .kpi-val.cyan { color: var(--cyan); }
-    .kpi-val.green { color: var(--emerald); }
-    .kpi-lbl {
-      font-size: 0.82rem;
-      color: var(--muted);
-      margin-top: 6px;
-      line-height: 1.45;
-    }
-
-    /* Sections */
-    section { margin-top: 3.4rem; }
-    .sec-head {
-      display: flex;
-      align-items: baseline;
-      justify-content: space-between;
-      gap: 12px;
-      margin-bottom: 1.1rem;
-      padding-bottom: 0.65rem;
-      border-bottom: 1px solid var(--border-dim);
-    }
+    /* Content */
+    section { margin-top: 2.75rem; }
     h2 {
-      font-family: "Space Grotesk", sans-serif;
-      font-size: 1.45rem;
-      font-weight: 700;
-      letter-spacing: -0.015em;
+      font-size: 1.15rem;
+      font-weight: 600;
       color: #fff;
+      margin-bottom: 0.85rem;
+      padding-bottom: 0.45rem;
+      border-bottom: 1px solid var(--border);
+      letter-spacing: -0.01em;
     }
-    .sec-sub {
-      font-size: 0.84rem;
-      color: var(--dim);
-      font-family: "JetBrains Mono", monospace;
-    }
-    p { color: var(--text-sec); margin-bottom: 0.95rem; }
+    p { color: var(--text-sec); margin-bottom: 0.9rem; }
     p strong { color: #fff; font-weight: 600; }
 
+    .summary-list {
+      margin: 0.75rem 0 0 1.2rem;
+      color: var(--text-sec);
+    }
+    .summary-list li { margin-bottom: 0.45rem; }
+
     /* Interactive Demo */
-    .demo-shell {
-      background: var(--glass-bg);
-      backdrop-filter: blur(16px);
-      border: 1px solid var(--glass-border);
-      border-radius: var(--radius-lg);
-      padding: 1.5rem;
-      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.5);
+    .demo-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 1.15rem;
     }
     .case-strip {
       display: grid;
       grid-template-columns: repeat(8, 1fr);
-      gap: 10px;
-      margin-bottom: 1.5rem;
+      gap: 8px;
+      margin-bottom: 1.25rem;
     }
-    @media (max-width: 860px) { .case-strip { grid-template-columns: repeat(4, 1fr); } }
+    @media (max-width: 760px) { .case-strip { grid-template-columns: repeat(4, 1fr); } }
     .case-item {
       cursor: pointer;
-      background: rgba(11, 11, 20, 0.85);
-      border: 1px solid var(--border-dim);
-      border-radius: 10px;
-      padding: 6px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 5px;
       text-align: center;
-      transition: all 0.2s var(--ease);
+      transition: border-color 0.15s;
     }
-    .case-item:hover {
-      border-color: var(--glass-border-hover);
-      transform: translateY(-2px);
-    }
-    .case-item.active {
-      border-color: var(--violet);
-      background: rgba(124, 58, 237, 0.16);
-      box-shadow: 0 0 18px rgba(168, 85, 247, 0.28);
-    }
+    .case-item:hover { border-color: rgba(255, 255, 255, 0.28); }
+    .case-item.active { border-color: var(--accent); background: rgba(168, 85, 247, 0.1); }
     .case-item img {
       width: 100%;
       aspect-ratio: 1 / 1;
       object-fit: cover;
-      border-radius: 6px;
+      border-radius: 4px;
       display: block;
     }
-    .case-item .c-title { font-size: 0.72rem; font-weight: 600; color: var(--text); margin-top: 5px; }
-    .case-item .c-tag { font-size: 0.66rem; margin-top: 1px; }
-    .case-item .c-tag.err { color: #fca5a5; }
-    .case-item .c-tag.ok { color: #6ee7b7; }
+    .case-item .c-title { font-size: 0.7rem; font-weight: 500; color: var(--text); margin-top: 4px; }
+    .case-item .c-tag { font-size: 0.65rem; }
+    .case-item .c-tag.err { color: var(--err); }
+    .case-item .c-tag.ok { color: var(--ok); }
 
     .inspector {
       display: grid;
-      grid-template-columns: 270px 1fr;
-      gap: 1.5rem;
+      grid-template-columns: 235px 1fr;
+      gap: 1.25rem;
       align-items: start;
     }
-    @media (max-width: 780px) { .inspector { grid-template-columns: 1fr; } }
+    @media (max-width: 720px) { .inspector { grid-template-columns: 1fr; } }
     .scan-box img {
       width: 100%;
-      border-radius: 12px;
-      border: 1px solid var(--glass-border);
+      border-radius: 7px;
+      border: 1px solid var(--border);
       display: block;
     }
     .scan-meta {
-      margin-top: 8px;
-      font-size: 0.78rem;
-      color: var(--muted);
+      margin-top: 6px;
+      font-size: 0.76rem;
+      color: var(--dim);
       font-family: "JetBrains Mono", monospace;
     }
 
-    .triage-badge {
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      padding: 5px 12px;
-      border-radius: 999px;
-      font-size: 0.8rem;
+    .status-line {
+      font-size: 0.82rem;
       font-weight: 600;
-      margin-bottom: 0.85rem;
+      margin-bottom: 0.5rem;
+      font-family: "JetBrains Mono", monospace;
     }
-    .triage-badge.warn {
-      background: rgba(239, 68, 68, 0.14);
-      border: 1px solid rgba(239, 68, 68, 0.42);
-      color: #fca5a5;
-    }
-    .triage-badge.ok {
-      background: rgba(16, 185, 129, 0.14);
-      border: 1px solid rgba(16, 185, 129, 0.42);
-      color: #6ee7b7;
-    }
+    .status-line.warn { color: var(--err); }
+    .status-line.ok { color: var(--ok); }
 
-    .pred-summary {
-      font-size: 0.92rem;
-      color: var(--text-sec);
-      margin-bottom: 0.9rem;
-    }
+    .pred-summary { font-size: 0.88rem; color: var(--text-sec); margin-bottom: 0.75rem; }
     .pred-summary strong { color: #fff; }
 
     .mini-stats {
       display: grid;
       grid-template-columns: repeat(4, 1fr);
       gap: 8px;
-      margin-bottom: 1rem;
+      margin-bottom: 0.9rem;
     }
-    @media (max-width: 560px) { .mini-stats { grid-template-columns: repeat(2, 1fr); } }
+    @media (max-width: 520px) { .mini-stats { grid-template-columns: repeat(2, 1fr); } }
     .mini-stat {
-      background: rgba(8, 8, 16, 0.75);
-      border: 1px solid var(--border-dim);
-      border-radius: 10px;
-      padding: 8px 10px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 6px 9px;
     }
-    .mini-stat span { display: block; font-size: 0.72rem; color: var(--muted); }
+    .mini-stat span { display: block; font-size: 0.7rem; color: var(--dim); }
     .mini-stat strong {
       display: block;
       font-family: "JetBrains Mono", monospace;
-      font-size: 0.98rem;
-      color: #fff;
-      margin-top: 2px;
+      font-size: 0.9rem;
+      color: var(--text);
+      margin-top: 1px;
     }
 
     /* Tables */
     .table-wrap {
       overflow-x: auto;
-      border: 1px solid var(--glass-border);
-      border-radius: var(--radius-md);
-      background: rgba(11, 11, 20, 0.75);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--surface);
     }
-    .prompt-scroll { max-height: 245px; overflow-y: auto; }
-    table { width: 100%; border-collapse: collapse; font-size: 0.86rem; }
+    .prompt-scroll { max-height: 230px; overflow-y: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.84rem; }
     th, td {
-      padding: 0.6rem 0.8rem;
-      border-bottom: 1px solid var(--border-dim);
+      padding: 0.52rem 0.72rem;
+      border-bottom: 1px solid var(--border);
       text-align: left;
     }
     th {
-      background: rgba(18, 14, 32, 0.95);
+      background: var(--surface-2);
       color: var(--muted);
       font-weight: 600;
-      font-size: 0.78rem;
-      text-transform: uppercase;
-      letter-spacing: 0.04em;
+      font-size: 0.76rem;
       position: sticky;
       top: 0;
     }
     td { color: var(--text-sec); }
     tr:last-child td { border-bottom: none; }
-    tr.hl td {
-      background: rgba(124, 58, 237, 0.14);
-      color: #fff;
-      font-weight: 600;
-    }
-    .num { text-align: right; font-family: "JetBrains Mono", monospace; font-size: 0.83rem; }
+    tr.hl td { background: rgba(168, 85, 247, 0.1); color: #fff; font-weight: 600; }
+    .num { text-align: right; font-family: "JetBrains Mono", monospace; font-size: 0.8rem; }
 
     /* Figures */
-    .fig-grid { display: grid; grid-template-columns: 1fr; gap: 1.5rem; }
-    figure.fig-card {
-      background: var(--glass-bg);
-      border: 1px solid var(--glass-border);
-      border-radius: var(--radius-lg);
-      padding: 1.15rem;
+    figure {
+      margin: 0 0 1.75rem;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 1rem;
     }
     .fig-frame {
-      background: #ffffff;
-      border-radius: 10px;
-      padding: 12px;
+      background: #fff;
+      border-radius: 6px;
+      padding: 10px;
       display: flex;
       justify-content: center;
     }
     .fig-frame img { max-width: 100%; height: auto; display: block; }
-    figcaption {
-      margin-top: 0.85rem;
-      font-size: 0.88rem;
-      color: var(--muted);
-      line-height: 1.55;
-    }
-    figcaption strong { color: #fff; }
+    figcaption { margin-top: 0.7rem; font-size: 0.84rem; color: var(--muted); line-height: 1.5; }
+    figcaption strong { color: var(--text); }
 
     /* BibTeX */
     .bib-box { position: relative; }
     pre {
-      background: rgba(8, 8, 15, 0.92);
-      border: 1px solid var(--glass-border);
-      border-radius: var(--radius-md);
-      padding: 1.15rem 1.25rem;
-      color: #e2e8f0;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 1rem;
+      color: var(--text-sec);
       font-family: "JetBrains Mono", monospace;
-      font-size: 0.82rem;
-      line-height: 1.6;
+      font-size: 0.8rem;
+      line-height: 1.55;
       overflow-x: auto;
     }
     .copy-btn {
       position: absolute;
-      top: 12px;
-      right: 12px;
-      padding: 6px 12px;
-      border-radius: 8px;
-      border: 1px solid var(--glass-border);
-      background: rgba(18, 14, 32, 0.9);
-      color: var(--violet-soft);
-      font-size: 0.78rem;
-      font-weight: 600;
+      top: 10px;
+      right: 10px;
+      padding: 4px 10px;
+      border-radius: 5px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--muted);
+      font-size: 0.75rem;
       cursor: pointer;
-      transition: all 0.2s var(--ease);
     }
-    .copy-btn:hover {
-      border-color: var(--violet);
-      background: rgba(124, 58, 237, 0.25);
-      color: #fff;
-    }
+    .copy-btn:hover { color: #fff; border-color: rgba(255, 255, 255, 0.25); }
 
     footer {
-      margin-top: 4rem;
-      padding-top: 1.5rem;
-      border-top: 1px solid var(--border-dim);
-      text-align: center;
-      font-size: 0.84rem;
+      margin-top: 3.5rem;
+      padding-top: 1.25rem;
+      border-top: 1px solid var(--border);
+      font-size: 0.8rem;
       color: var(--dim);
+      display: flex;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
     }
   </style>
 </head>
 <body>
   <header class="topbar">
     <div class="topbar-inner">
-      <a class="brand" href="#">
-        <span class="brand-dot"></span>
-        <span>ProDiag</span>
-      </a>
+      <a class="brand" href="#">ProDiag</a>
       <nav class="nav-links">
-        <a href="#abstract">Abstract</a>
-        <a href="#demo">Live Explorer</a>
+        <a href="#demo">Explorer</a>
         <a href="#results">Results</a>
         <a href="#figures">Figures</a>
         <a href="#bibtex">BibTeX</a>
+        <a href="https://github.com/Kasra-Borjloo/ProDiag" target="_blank" rel="noopener">GitHub</a>
       </nav>
-      <a class="nav-cta" href="ProDiag_paper.pdf" target="_blank" rel="noopener">Read PDF</a>
     </div>
   </header>
 
   <main class="wrap">
     <div class="hero">
-      <div class="eyebrow">Medical VLM Reliability &middot; Preprint 2026</div>
       <h1>Single-Pass Prompt Disagreement for Label-Free Failure Detection in Medical Vision-Language Models Under Domain Shift</h1>
-      <div class="author-line">
-        <a href="https://kasraborjloo.xyz/" target="_blank" rel="noopener">Kasra Borjloo</a>
-        &nbsp;&middot;&nbsp; Independent Researcher
+      <div class="meta">
+        <a href="https://kasraborjloo.xyz/" target="_blank" rel="noopener">Kasra Borjloo</a> &middot; Independent Researcher &middot; 2026
       </div>
-      <div class="hero-actions">
+      <div class="actions">
         <a class="btn primary" href="ProDiag_paper.pdf" target="_blank" rel="noopener">Paper (PDF)</a>
-        <a class="btn" href="https://github.com/Kasra-Borjloo/ProDiag" target="_blank" rel="noopener">GitHub Repository</a>
-        <a class="btn" href="https://github.com/Kasra-Borjloo/ProDiag/blob/main/paper/main.tex" target="_blank" rel="noopener">LaTeX Source</a>
-        <a class="btn" href="#demo">Try Interactive Explorer</a>
-      </div>
-    </div>
-
-    <div class="kpi-grid">
-      <div class="glass-card kpi-card">
-        <div class="kpi-val purple">4.82&times;</div>
-        <div class="kpi-lbl">Faster than 16&times; Image-TTA (9.17 ms vs. 44.21 ms/img, batch=1 on RTX 4070 Ti)</div>
-      </div>
-      <div class="glass-card kpi-card">
-        <div class="kpi-val cyan">0.740 AUROC</div>
-        <div class="kpi-lbl">Label-free CC-PD on Shenzhen CXR (beats MSP 0.689 &amp; 3-seed Safe TTA 0.706)</div>
-      </div>
-      <div class="glass-card kpi-card">
-        <div class="kpi-val green">p = 3.7&times;10<sup>&minus;8</sup></div>
-        <div class="kpi-lbl">PAD-UFES-20 5-class JSD (0.670) vs. Safe 16&times; TTA (0.635, DeLong test)</div>
-      </div>
-      <div class="glass-card kpi-card">
-        <div class="kpi-val">4 VLMs &middot; 4 Sets</div>
-        <div class="kpi-lbl">BiomedCLIP, PubMedCLIP, PLIP, OpenAI CLIP across CXR &amp; Dermatology</div>
+        <a class="btn" href="https://github.com/Kasra-Borjloo/ProDiag" target="_blank" rel="noopener">Code</a>
+        <a class="btn" href="https://github.com/Kasra-Borjloo/ProDiag/blob/main/paper/main.tex" target="_blank" rel="noopener">LaTeX</a>
+        <a class="btn" href="#bibtex">Cite</a>
       </div>
     </div>
 
     <section id="abstract">
-      <div class="sec-head">
-        <h2>Abstract</h2>
-        <span class="sec-sub">01 / overview</span>
-      </div>
-      <div class="glass-card">
-        <p>
-          Zero-shot medical vision-language models (VLMs) such as BiomedCLIP achieve strong diagnostic accuracy on public benchmarks, yet frequently produce confident wrong predictions when deployed on images from unseen hospitals or acquisition devices. Standard remedies rely either on raw softmax confidence, which degrades under distribution shift, or on Image Test-Time Augmentation (Image-TTA), which multiplies vision-encoder latency and can distort clinical anatomy or lesion pigmentation.
-        </p>
-        <p style="margin-bottom:0;">
-          We evaluate <strong>Single-Pass Prompt Disagreement</strong>: pre-computing and caching text embeddings for semantically equivalent clinical prompts once before deployment, then measuring cross-prompt variance, Jensen&ndash;Shannon divergence (JSD), and label flip rate from a single vision-encoder pass. Across cross-hospital chest X-rays (Montgomery, Shenzhen) and cross-device dermatology (HAM10000, PAD-UFES-20), Prompt Disagreement significantly outperforms both standard and clinically safe 16&times; Image-TTA on five-class smartphone dermatology, exposes universal negation-prompt collapse across all four VLMs (&minus;0.06 to &minus;0.23 AUROC), and&mdash;paired with our label-free <strong>Class-Conditioned Prompt Disagreement (CC-PD)</strong>&mdash;beats MSP and 3-seed Safe TTA on Shenzhen CXR at 4.82&times; lower latency.
-        </p>
-      </div>
+      <h2>Abstract</h2>
+      <p>
+        Zero-shot medical vision-language models (VLMs) such as BiomedCLIP achieve strong diagnostic accuracy on public benchmarks, yet frequently produce confident wrong predictions when deployed on images from unseen hospitals or acquisition devices. Standard remedies rely either on raw softmax confidence, which degrades under distribution shift, or on Image Test-Time Augmentation (Image-TTA), which multiplies vision-encoder latency and can distort clinical anatomy or lesion pigmentation.
+      </p>
+      <p>
+        We evaluate <strong>Single-Pass Prompt Disagreement</strong>: pre-computing and caching text embeddings for semantically equivalent clinical prompts once prior to deployment, then measuring cross-prompt probability variance, Jensen&ndash;Shannon divergence (JSD), and label flip rate from a single vision-encoder forward pass (<strong>9.17 ms/image</strong> vs. 44.21 ms for 16&times; Image-TTA; <strong>4.82&times; speedup</strong> on an RTX 4070 Ti).
+      </p>
+      <ul class="summary-list">
+        <li><strong>Cross-device dermatology (PAD-UFES-20 5-class, N=2,106):</strong> Prompt Disagreement (0.670 AUROC, 0.199 E-AURC) outperforms both Standard 16&times; TTA (0.616, DeLong p = 4.1&times;10<sup>&minus;12</sup>) and Safe 16&times; TTA (0.635, p = 3.7&times;10<sup>&minus;8</sup>), verified at the unique-patient level (N=1,297).</li>
+        <li><strong>Prompt taxonomy:</strong> Mixing negation prompts with syntactic or clinical synonym templates degrades failure-detection AUROC by 0.06&ndash;0.23 across all four VLMs (BiomedCLIP, PubMedCLIP, PLIP, OpenAI CLIP).</li>
+        <li><strong>Label-free CC-PD:</strong> Class-Conditioned Prompt Disagreement corrects class-conditional variance asymmetry in binary screening, raising Shenzhen CXR AUROC from 0.660 to <strong>0.740</strong> (0.134 E-AURC, 0.778 FPR95)&mdash;beating MSP and 3-seed Safe TTA at 4.82&times; lower latency.</li>
+      </ul>
     </section>
 
     <section id="demo">
-      <div class="sec-head">
-        <h2>Interactive Case Explorer</h2>
-        <span class="sec-sub">02 / real biomedclip outputs</span>
-      </div>
+      <h2>Case Explorer (BiomedCLIP)</h2>
       <p>
-        Click any benchmark scan below to inspect real BiomedCLIP single-pass votes across all 12 cached affirmative clinical prompts (6 syntactic + 6 clinical synonyms). Notice how silent failures assigned 90%&ndash;96% confidence by a single prompt produce high cross-prompt JSD and label flips.
+        Real single-pass BiomedCLIP outputs across 12 cached affirmative clinical prompts on Shenzhen CXR and PAD-UFES-20. Select any scan to inspect individual prompt votes and disagreement scores.
       </p>
-      <div class="demo-shell">
+      <div class="demo-box">
         <div id="case-strip" class="case-strip"></div>
         <div id="inspector" class="inspector"></div>
       </div>
     </section>
 
     <section id="results">
-      <div class="sec-head">
-        <h2>Main Benchmark Results (BiomedCLIP)</h2>
-        <span class="sec-sub">03 / quantitative evaluation</span>
-      </div>
+      <h2>Main Results (BiomedCLIP)</h2>
       <div class="table-wrap">
         <table>
           <thead>
@@ -635,37 +396,29 @@
     </section>
 
     <section id="figures">
-      <div class="sec-head">
-        <h2>Figures</h2>
-        <span class="sec-sub">04 / visual analysis</span>
-      </div>
-      <div class="fig-grid">
-        <figure class="fig-card">
-          <div class="fig-frame"><img src="assets/fig1_risk_coverage.png" alt="Risk-Coverage Curves" /></div>
-          <figcaption><strong>Figure 1.</strong> Selective risk&ndash;coverage curves across Montgomery CXR, Shenzhen CXR, and PAD-UFES-20 5-class smartphone dermatology.</figcaption>
-        </figure>
-        <figure class="fig-card">
-          <div class="fig-frame"><img src="assets/fig2_latency_pareto.png" alt="Latency vs AUROC Pareto" /></div>
-          <figcaption><strong>Figure 2.</strong> Single-image GPU latency (batch=1) vs. failure-detection AUROC (95% bootstrap CI) comparing Single-Pass Prompt Disagreement against 16&times; Image-TTA.</figcaption>
-        </figure>
-        <figure class="fig-card">
-          <div class="fig-frame"><img src="assets/fig3_prompt_taxonomy.png" alt="Prompt Taxonomy Ablation" /></div>
-          <figcaption><strong>Figure 3.</strong> Prompt taxonomy ablation across all four VLMs (BiomedCLIP, PubMedCLIP, PLIP, OpenAI CLIP). Mixing negation prompts consistently degrades AUROC.</figcaption>
-        </figure>
-        <figure class="fig-card">
-          <div class="fig-frame"><img src="assets/fig4_qualitative.png" alt="Qualitative Silent Failures" /></div>
-          <figcaption><strong>Figure 4.</strong> Real silent failures caught by Prompt Disagreement on Shenzhen CXR (missed tuberculosis predicted Normal at 90%&ndash;96%) and PAD-UFES-20 smartphone lesions.</figcaption>
-        </figure>
-      </div>
+      <h2>Figures</h2>
+      <figure>
+        <div class="fig-frame"><img src="assets/fig1_risk_coverage.png" alt="Risk-Coverage Curves" /></div>
+        <figcaption><strong>Figure 1.</strong> Selective risk&ndash;coverage curves across Montgomery CXR, Shenzhen CXR, and PAD-UFES-20 5-class smartphone dermatology.</figcaption>
+      </figure>
+      <figure>
+        <div class="fig-frame"><img src="assets/fig2_latency_pareto.png" alt="Latency vs AUROC Pareto" /></div>
+        <figcaption><strong>Figure 2.</strong> Single-image GPU latency (batch=1) vs. failure-detection AUROC (95% bootstrap CI) comparing Single-Pass Prompt Disagreement against 16&times; Image-TTA.</figcaption>
+      </figure>
+      <figure>
+        <div class="fig-frame"><img src="assets/fig3_prompt_taxonomy.png" alt="Prompt Taxonomy Ablation" /></div>
+        <figcaption><strong>Figure 3.</strong> Prompt taxonomy ablation across BiomedCLIP, PubMedCLIP, PLIP, and OpenAI CLIP. Mixing negation prompts consistently degrades AUROC.</figcaption>
+      </figure>
+      <figure>
+        <div class="fig-frame"><img src="assets/fig4_qualitative.png" alt="Qualitative Silent Failures" /></div>
+        <figcaption><strong>Figure 4.</strong> Real silent failures caught by Prompt Disagreement on Shenzhen CXR (missed tuberculosis predicted Normal at 90%&ndash;96%) and PAD-UFES-20 smartphone lesions.</figcaption>
+      </figure>
     </section>
 
     <section id="bibtex">
-      <div class="sec-head">
-        <h2>Citation</h2>
-        <span class="sec-sub">05 / bibtex</span>
-      </div>
+      <h2>BibTeX</h2>
       <div class="bib-box">
-        <button class="copy-btn" onclick="copyBib()">Copy BibTeX</button>
+        <button class="copy-btn" onclick="copyBib()">Copy</button>
         <pre id="bib-code">@misc{borjloo2026prodiag,
   title={Single-Pass Prompt Disagreement for Label-Free Failure Detection in Medical Vision-Language Models Under Domain Shift},
   author={Borjloo, Kasra},
@@ -676,18 +429,19 @@
     </section>
 
     <footer>
-      ProDiag &middot; Research prototype only (not for clinical diagnosis) &middot; MIT License &middot; <a href="https://kasraborjloo.xyz/" target="_blank" rel="noopener" style="color:var(--violet-soft);">kasraborjloo.xyz</a>
+      <span>Research prototype only (not for clinical diagnosis). MIT License.</span>
+      <a href="https://kasraborjloo.xyz/" target="_blank" rel="noopener">kasraborjloo.xyz</a>
     </footer>
   </main>
 
   <script>
     let CASES = [];
     function renderInspector(c) {
-      const badgeClass = c.flagged ? "warn" : "ok";
-      const badgeText = c.flagged
-        ? `HIGH DISAGREEMENT (Top ${c.jsd_top_pct}% JSD) — Refer to Clinician`
-        : `LOW DISAGREEMENT (Top ${c.jsd_top_pct}% JSD) — Prompts Consistent`;
-      const outcomeText = c.is_error ? "Single-Prompt Silent Failure" : "Correct Prediction";
+      const cls = c.flagged ? "warn" : "ok";
+      const label = c.flagged
+        ? `FLAGGED — Top ${c.jsd_top_pct}% JSD (Refer to Clinician)`
+        : `CONSISTENT — Top ${c.jsd_top_pct}% JSD`;
+      const outcome = c.is_error ? "Single-Prompt Silent Failure" : "Correct";
       const rows = c.prompts.map((p, i) =>
         `<tr><td>${i + 1}</td><td>${p.prompt}</td><td><strong style="color:#fff">${p.pred}</strong></td><td class="num">${p.conf}%</td></tr>`
       ).join("");
@@ -698,21 +452,21 @@
           <div class="scan-meta">${c.modality} &middot; ${c.filename}</div>
         </div>
         <div>
-          <span class="triage-badge ${badgeClass}">${badgeText}</span>
+          <div class="status-line ${cls}">${label}</div>
           <div class="pred-summary">
-            <strong>Ground Truth:</strong> ${c.gt} &nbsp;&middot;&nbsp;
-            <strong>Canonical Prompt:</strong> ${c.canon_pred} (${c.canon_conf}%) &nbsp;&middot;&nbsp;
-            <span style="color:${c.is_error ? '#fca5a5' : '#6ee7b7'}">${outcomeText}</span>
+            <strong>GT:</strong> ${c.gt} &nbsp;&middot;&nbsp;
+            <strong>Canonical Pred:</strong> ${c.canon_pred} (${c.canon_conf}%) &nbsp;&middot;&nbsp;
+            <span style="color:${c.is_error ? 'var(--err)' : 'var(--ok)'}">${outcome}</span>
           </div>
           <div class="mini-stats">
             <div class="mini-stat"><span>Prompt JSD</span><strong>${c.jsd}</strong></div>
             <div class="mini-stat"><span>Prompt Var</span><strong>${c.var}</strong></div>
             <div class="mini-stat"><span>Flip Rate</span><strong>${c.flip}%</strong></div>
-            <div class="mini-stat"><span>Latency (1&times;)</span><strong>9.17 ms</strong></div>
+            <div class="mini-stat"><span>Latency</span><strong>9.17 ms</strong></div>
           </div>
           <div class="table-wrap prompt-scroll">
             <table>
-              <thead><tr><th>#</th><th>Cached Clinical Prompt</th><th>Vote</th><th class="num">Conf</th></tr></thead>
+              <thead><tr><th>#</th><th>Cached Prompt</th><th>Vote</th><th class="num">Conf</th></tr></thead>
               <tbody>${rows}</tbody>
             </table>
           </div>
@@ -733,7 +487,7 @@
           <div class="case-item ${i === 0 ? "active" : ""}" onclick="selectCase(${i})">
             <img src="${c.image}" alt="${c.id}" />
             <div class="c-title">${c.modality.split(" ")[0]}</div>
-            <div class="c-tag ${c.is_error ? "err" : "ok"}">${c.is_error ? "Silent Failure" : "Correct"}</div>
+            <div class="c-tag ${c.is_error ? "err" : "ok"}">${c.is_error ? "Failure" : "Correct"}</div>
           </div>
         `).join("");
         if (CASES.length) selectCase(0);
@@ -742,8 +496,8 @@
     function copyBib() {
       navigator.clipboard.writeText(document.getElementById("bib-code").innerText);
       const btn = document.querySelector(".copy-btn");
-      btn.innerText = "Copied!";
-      setTimeout(() => btn.innerText = "Copy BibTeX", 1500);
+      btn.innerText = "Copied";
+      setTimeout(() => btn.innerText = "Copy", 1500);
     }
   </script>
 </body>
