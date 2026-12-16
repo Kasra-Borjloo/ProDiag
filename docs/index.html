@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ProDiag — Single-Pass Prompt Disagreement for Medical VLMs</title>
+  <style>
+    :root {
+      --bg: #ffffff;
+      --surface: #f8fafc;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --muted: #475569;
+      --accent: #1d4ed8;
+      --accent-soft: #eff6ff;
+      --danger: #b91c1c;
+      --danger-bg: #fef2f2;
+      --ok: #15803d;
+      --ok-bg: #f0fdf4;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      color: var(--text);
+      background: var(--bg);
+      line-height: 1.65;
+    }
+    .container { max-width: 960px; margin: 0 auto; padding: 2.5rem 1.25rem 4rem; }
+    header { text-align: center; margin-bottom: 2.5rem; }
+    h1 { font-size: 1.95rem; line-height: 1.25; margin: 0 0 0.75rem; font-weight: 700; letter-spacing: -0.02em; }
+    .author { font-size: 1.05rem; margin-bottom: 0.25rem; }
+    .author a { color: var(--accent); text-decoration: none; font-weight: 500; }
+    .author a:hover { text-decoration: underline; }
+    .affil { color: var(--muted); font-size: 0.95rem; margin-bottom: 1.25rem; }
+    .links { display: flex; flex-wrap: wrap; gap: 0.6rem; justify-content: center; }
+    .btn {
+      display: inline-flex; align-items: center; gap: 0.35rem;
+      padding: 0.45rem 0.95rem; border-radius: 999px;
+      border: 1px solid var(--border); background: var(--surface);
+      color: var(--text); text-decoration: none; font-size: 0.9rem; font-weight: 500;
+      transition: background 0.15s, border-color 0.15s;
+    }
+    .btn:hover { background: var(--accent-soft); border-color: #93c5fd; color: var(--accent); }
+    .btn.primary { background: var(--text); color: #fff; border-color: var(--text); }
+    .btn.primary:hover { background: #1e293b; color: #fff; }
+
+    h2 { font-size: 1.35rem; margin: 2.5rem 0 0.85rem; padding-bottom: 0.35rem; border-bottom: 1px solid var(--border); }
+    p { margin: 0 0 1rem; color: #1e293b; }
+
+    .metrics-strip {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+      gap: 0.85rem; margin: 1.5rem 0 2rem;
+    }
+    .metric-card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 10px;
+      padding: 1rem 1.1rem;
+    }
+    .metric-val { font-size: 1.45rem; font-weight: 700; color: var(--accent); line-height: 1.2; }
+    .metric-lbl { font-size: 0.84rem; color: var(--muted); margin-top: 0.25rem; }
+
+    .demo-box {
+      border: 1px solid var(--border); border-radius: 12px;
+      background: var(--surface); padding: 1.25rem; margin: 1.25rem 0 2rem;
+    }
+    .case-grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(100px, 1fr));
+      gap: 0.6rem; margin-bottom: 1.25rem;
+    }
+    .case-thumb {
+      cursor: pointer; border: 2px solid transparent; border-radius: 8px;
+      background: #fff; padding: 0.35rem; text-align: center;
+      transition: border-color 0.15s, transform 0.12s;
+    }
+    .case-thumb:hover { border-color: #93c5fd; transform: translateY(-1px); }
+    .case-thumb.active { border-color: var(--accent); background: var(--accent-soft); }
+    .case-thumb img { width: 100%; aspect-ratio: 1 / 1; object-fit: cover; border-radius: 5px; display: block; }
+    .case-thumb .cap { font-size: 0.72rem; margin-top: 0.3rem; font-weight: 600; color: var(--text); }
+    .case-thumb .sub { font-size: 0.68rem; color: var(--muted); }
+
+    .inspector { display: grid; grid-template-columns: 240px 1fr; gap: 1.25rem; align-items: start; }
+    @media (max-width: 720px) { .inspector { grid-template-columns: 1fr; } }
+    .inspector img { width: 100%; border-radius: 8px; border: 1px solid var(--border); display: block; }
+
+    .badge {
+      display: inline-block; padding: 0.25rem 0.65rem; border-radius: 999px;
+      font-size: 0.8rem; font-weight: 600; margin-bottom: 0.65rem;
+    }
+    .badge.warn { background: var(--danger-bg); color: var(--danger); border: 1px solid #fecaca; }
+    .badge.ok { background: var(--ok-bg); color: var(--ok); border: 1px solid #bbf7d0; }
+
+    .stat-row {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+      gap: 0.5rem; margin: 0.75rem 0 1rem;
+    }
+    .stat-pill {
+      background: #fff; border: 1px solid var(--border); border-radius: 8px;
+      padding: 0.5rem 0.65rem; font-size: 0.82rem;
+    }
+    .stat-pill strong { display: block; font-size: 0.98rem; color: var(--text); }
+
+    table { width: 100%; border-collapse: collapse; font-size: 0.86rem; background: #fff; border: 1px solid var(--border); border-radius: 8px; overflow: hidden; }
+    th, td { padding: 0.5rem 0.65rem; border-bottom: 1px solid var(--border); text-align: left; }
+    th { background: #f1f5f9; font-weight: 600; color: #334155; }
+    tr:last-child td { border-bottom: none; }
+    .num { text-align: right; font-variant-numeric: tabular-nums; }
+    .prompt-table-wrap { max-height: 240px; overflow-y: auto; border: 1px solid var(--border); border-radius: 8px; }
+    .prompt-table-wrap table { border: none; }
+
+    figure { margin: 1.5rem 0; text-align: center; }
+    figure img { max-width: 100%; border: 1px solid var(--border); border-radius: 8px; background: #fff; padding: 0.4rem; }
+    figcaption { font-size: 0.88rem; color: var(--muted); margin-top: 0.5rem; text-align: left; }
+
+    pre {
+      background: #0f172a; color: #e2e8f0; padding: 1rem; border-radius: 8px;
+      overflow-x: auto; font-size: 0.82rem; line-height: 1.5; position: relative;
+    }
+    .copy-btn {
+      float: right; margin-top: -0.2rem; padding: 0.25rem 0.65rem; font-size: 0.78rem;
+      border-radius: 6px; border: 1px solid var(--border); background: #fff; cursor: pointer;
+    }
+    .copy-btn:hover { background: var(--accent-soft); color: var(--accent); }
+    footer { margin-top: 3rem; padding-top: 1.25rem; border-top: 1px solid var(--border); font-size: 0.85rem; color: var(--muted); text-align: center; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>Single-Pass Prompt Disagreement for Label-Free Failure Detection in Medical Vision-Language Models Under Domain Shift</h1>
+      <div class="author"><a href="https://kasraborjloo.xyz/" target="_blank" rel="noopener">Kasra Borjloo</a></div>
+      <div class="affil">Independent Researcher</div>
+      <div class="links">
+        <a class="btn primary" href="https://github.com/Kasra-Borjloo/ProDiag" target="_blank" rel="noopener">GitHub Code</a>
+        <a class="btn" href="https://github.com/Kasra-Borjloo/ProDiag/blob/main/paper/main.tex" target="_blank" rel="noopener">Paper (LaTeX)</a>
+        <a class="btn" href="#demo">Interactive Demo</a>
+        <a class="btn" href="#results">Results</a>
+        <a class="btn" href="#bibtex">BibTeX</a>
+      </div>
+    </header>
+
+    <div class="metrics-strip">
+      <div class="metric-card">
+        <div class="metric-val">4.82&times; faster</div>
+        <div class="metric-lbl">9.17 ms/img vs. 44.21 ms for 16&times; Image-TTA (RTX 4070 Ti, batch=1)</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-val">0.740 AUROC</div>
+        <div class="metric-lbl">CC-PD on Shenzhen CXR (beats MSP 0.689 &amp; 3-seed Safe TTA 0.706)</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-val">p = 3.7&times;10<sup>&minus;8</sup></div>
+        <div class="metric-lbl">PAD-UFES-20 5-class JSD (0.670) vs. Safe 16&times; TTA (0.635, DeLong)</div>
+      </div>
+      <div class="metric-card">
+        <div class="metric-val">4 VLMs &middot; 4 Datasets</div>
+        <div class="metric-lbl">BiomedCLIP, PubMedCLIP, PLIP, OpenAI CLIP across CXR &amp; Dermatology</div>
+      </div>
+    </div>
+
+    <h2>Abstract</h2>
+    <p>
+      Zero-shot medical vision-language models (VLMs) such as BiomedCLIP achieve strong diagnostic accuracy on public benchmarks, yet frequently produce high-confidence wrong predictions under cross-hospital or cross-device domain shifts. Standard Image Test-Time Augmentation (Image-TTA) multiplies vision-encoder latency and can distort clinical anatomy or lesion pigmentation. We evaluate <strong>Single-Pass Prompt Disagreement</strong>: pre-computing and caching text embeddings for semantically equivalent clinical prompts once prior to deployment, then measuring cross-prompt variance, Jensen&ndash;Shannon divergence (JSD), and label flip rate from a single vision-encoder pass.
+    </p>
+    <p>
+      Across cross-hospital chest X-rays (Montgomery, Shenzhen) and cross-device dermatology (HAM10000, PAD-UFES-20), we find that: (1) on five-class smartphone dermatology, Prompt Disagreement significantly outperforms both standard and clinically safe 16&times; Image-TTA; (2) mixing negation prompts with affirmative templates reduces failure-detection AUROC by 0.06&ndash;0.23 across all four VLMs; and (3) a label-free <strong>Class-Conditioned Prompt Disagreement (CC-PD)</strong> normalization removes class-conditional variance asymmetry in binary screening, surpassing MSP and 3-seed Safe TTA on Shenzhen CXR at 4.82&times; lower latency.
+    </p>
+
+    <h2 id="demo">Interactive Case Explorer (Real BiomedCLIP Outputs)</h2>
+    <p>
+      Select any benchmark scan below to inspect real BiomedCLIP single-pass predictions across all 12 cached affirmative clinical prompts (6 syntactic + 6 clinical synonyms). Notice how silent failures assigned 90%&ndash;96% confidence by a single prompt trigger high cross-prompt JSD and label flips.
+    </p>
+
+    <div class="demo-box">
+      <div id="case-grid" class="case-grid"></div>
+      <div id="inspector" class="inspector"></div>
+    </div>
+
+    <h2 id="results">Main Results (BiomedCLIP)</h2>
+    <div style="overflow-x:auto;">
+      <table>
+        <thead>
+          <tr>
+            <th>Dataset</th>
+            <th>Method</th>
+            <th class="num">Cost</th>
+            <th class="num">AUROC &uarr;</th>
+            <th class="num">AURC &darr;</th>
+            <th class="num">E-AURC &darr;</th>
+            <th class="num">FPR95 &darr;</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr><td>Shenzhen CXR (N=662)</td><td>MSP (Ensemble Mean)</td><td class="num">1&times;</td><td class="num">0.689</td><td class="num">0.225</td><td class="num">0.150</td><td class="num">0.830</td></tr>
+          <tr><td>Shenzhen CXR (N=662)</td><td>Standard TTA (3-seed, JSD)</td><td class="num">16&times;</td><td class="num">0.651 &plusmn; 0.012</td><td class="num">0.237 &plusmn; 0.009</td><td class="num">0.165 &plusmn; 0.009</td><td class="num">0.823 &plusmn; 0.030</td></tr>
+          <tr><td>Shenzhen CXR (N=662)</td><td>Safe TTA (3-seed, JSD)</td><td class="num">16&times;</td><td class="num">0.706 &plusmn; 0.012</td><td class="num">0.209 &plusmn; 0.011</td><td class="num">0.139 &plusmn; 0.010</td><td class="num">0.797 &plusmn; 0.038</td></tr>
+          <tr style="background:#eff6ff;font-weight:600;"><td>Shenzhen CXR (N=662)</td><td>CC-PD (Pct-Var / Z-JSD)</td><td class="num">1&times;</td><td class="num">0.740 / 0.710</td><td class="num">0.209</td><td class="num">0.134</td><td class="num">0.778</td></tr>
+          <tr><td>PAD-UFES-20 5-Class (N=2,106)</td><td>Standard TTA (JSD)</td><td class="num">16&times;</td><td class="num">0.616</td><td class="num">0.453</td><td class="num">0.256</td><td class="num">0.856</td></tr>
+          <tr><td>PAD-UFES-20 5-Class (N=2,106)</td><td>Safe TTA (JSD)</td><td class="num">16&times;</td><td class="num">0.635</td><td class="num">0.414</td><td class="num">0.234</td><td class="num">0.835</td></tr>
+          <tr style="background:#eff6ff;font-weight:600;"><td>PAD-UFES-20 5-Class (N=2,106)</td><td>Prompt Disagreement (JSD / Flip)</td><td class="num">1&times;</td><td class="num">0.670 / 0.672</td><td class="num">0.332</td><td class="num">0.199</td><td class="num">0.829</td></tr>
+          <tr><td>Montgomery CXR (N=138)</td><td>Standard TTA (3-seed, JSD)</td><td class="num">16&times;</td><td class="num">0.719 &plusmn; 0.019</td><td class="num">0.116 &plusmn; 0.011</td><td class="num">0.089 &plusmn; 0.009</td><td class="num">0.784 &plusmn; 0.065</td></tr>
+          <tr><td>Montgomery CXR (N=138)</td><td>Safe TTA (3-seed, JSD)</td><td class="num">16&times;</td><td class="num">0.774 &plusmn; 0.016</td><td class="num">0.078 &plusmn; 0.002</td><td class="num">0.060 &plusmn; 0.003</td><td class="num">0.757 &plusmn; 0.024</td></tr>
+          <tr style="background:#eff6ff;font-weight:600;"><td>Montgomery CXR (N=138)</td><td>CC-PD (Z-JSD)</td><td class="num">1&times;</td><td class="num">0.738</td><td class="num">0.096</td><td class="num">0.076</td><td class="num">0.839</td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <h2>Figures</h2>
+    <figure>
+      <img src="assets/fig1_risk_coverage.png" alt="Risk-Coverage Curves" />
+      <figcaption><strong>Figure 1.</strong> Selective risk&ndash;coverage curves across Montgomery CXR, Shenzhen CXR, and PAD-UFES-20 5-class smartphone dermatology.</figcaption>
+    </figure>
+    <figure>
+      <img src="assets/fig2_latency_pareto.png" alt="Latency vs AUROC Pareto" />
+      <figcaption><strong>Figure 2.</strong> Single-image GPU latency (batch=1) vs. failure-detection AUROC (95% bootstrap CI) comparing Single-Pass Prompt Disagreement against 16&times; Image-TTA.</figcaption>
+    </figure>
+    <figure>
+      <img src="assets/fig3_prompt_taxonomy.png" alt="Prompt Taxonomy Ablation" />
+      <figcaption><strong>Figure 3.</strong> Prompt taxonomy ablation across all four VLMs (BiomedCLIP, PubMedCLIP, PLIP, OpenAI CLIP). Mixing negation prompts into the ensemble consistently degrades AUROC.</figcaption>
+    </figure>
+    <figure>
+      <img src="assets/fig4_qualitative.png" alt="Qualitative Silent Failures" />
+      <figcaption><strong>Figure 4.</strong> Real silent failures caught by Prompt Disagreement on Shenzhen CXR (missed tuberculosis predicted Normal at 90%&ndash;96%) and PAD-UFES-20 smartphone lesions.</figcaption>
+    </figure>
+
+    <h2 id="bibtex">Citation <button class="copy-btn" onclick="copyBib()">Copy BibTeX</button></h2>
+    <pre id="bib-code">@misc{borjloo2026prodiag,
+  title={Single-Pass Prompt Disagreement for Label-Free Failure Detection in Medical Vision-Language Models Under Domain Shift},
+  author={Borjloo, Kasra},
+  year={2026},
+  howpublished={\url{https://github.com/Kasra-Borjloo/ProDiag}}
+}</pre>
+
+    <footer>
+      Research prototype only &mdash; not intended for clinical diagnosis. Code &amp; scripts released under the MIT License.
+    </footer>
+  </div>
+
+  <script>
+    let CASES = [];
+    function renderInspector(c) {
+      const badgeClass = c.flagged ? "warn" : "ok";
+      const badgeText = c.flagged
+        ? `HIGH DISAGREEMENT (Top ${c.jsd_top_pct}% JSD) — Flagged for Clinician Review`
+        : `LOW DISAGREEMENT (Top ${c.jsd_top_pct}% JSD) — Prompts Consistent`;
+      const outcomeText = c.is_error ? "Single-Prompt Silent Failure" : "Correct Prediction";
+      const rows = c.prompts.map((p, i) =>
+        `<tr><td>${i + 1}</td><td>${p.prompt}</td><td><strong>${p.pred}</strong></td><td class="num">${p.conf}%</td></tr>`
+      ).join("");
+
+      document.getElementById("inspector").innerHTML = `
+        <div>
+          <img src="${c.image}" alt="${c.filename}" />
+          <div style="font-size:0.78rem;color:#64748b;margin-top:0.4rem;">
+            ${c.modality} &middot; <code>${c.filename}</code>
+          </div>
+        </div>
+        <div>
+          <span class="badge ${badgeClass}">${badgeText}</span>
+          <div style="font-size:0.92rem;margin-bottom:0.4rem;">
+            <strong>Ground Truth:</strong> ${c.gt} &nbsp;|&nbsp;
+            <strong>Canonical Prompt Pred:</strong> ${c.canon_pred} (${c.canon_conf}%) &nbsp;|&nbsp;
+            <em>${outcomeText}</em>
+          </div>
+          <div class="stat-row">
+            <div class="stat-pill">Prompt JSD<strong>${c.jsd}</strong></div>
+            <div class="stat-pill">Prompt Var<strong>${c.var}</strong></div>
+            <div class="stat-pill">Flip Rate<strong>${c.flip}%</strong></div>
+            <div class="stat-pill">Latency (1&times; pass)<strong>9.17 ms</strong></div>
+          </div>
+          <div class="prompt-table-wrap">
+            <table>
+              <thead><tr><th>#</th><th>Cached Clinical Prompt</th><th>Vote</th><th class="num">Conf</th></tr></thead>
+              <tbody>${rows}</tbody>
+            </table>
+          </div>
+        </div>
+      `;
+    }
+
+    function selectCase(idx) {
+      document.querySelectorAll(".case-thumb").forEach((el, i) => {
+        el.classList.toggle("active", i === idx);
+      });
+      renderInspector(CASES[idx]);
+    }
+
+    fetch("demo_data.json")
+      .then(r => r.json())
+      .then(data => {
+        CASES = data;
+        const grid = document.getElementById("case-grid");
+        grid.innerHTML = CASES.map((c, i) => `
+          <div class="case-thumb ${i === 0 ? "active" : ""}" onclick="selectCase(${i})">
+            <img src="${c.image}" alt="${c.id}" />
+            <div class="cap">${c.modality.split(" ")[0]}</div>
+            <div class="sub">${c.is_error ? "Silent Failure" : "Correct"}</div>
+          </div>
+        `).join("");
+        if (CASES.length) selectCase(0);
+      });
+
+    function copyBib() {
+      const txt = document.getElementById("bib-code").innerText;
+      navigator.clipboard.writeText(txt);
+      const btn = document.querySelector(".copy-btn");
+      btn.innerText = "Copied!";
+      setTimeout(() => btn.innerText = "Copy BibTeX", 1500);
+    }
+  </script>
+</body>
+</html>

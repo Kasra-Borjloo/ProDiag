@@ -1,0 +1,634 @@
+[
+  {
+    "id": "cxr_1",
+    "modality": "Shenzhen CXR",
+    "tag": "Silent Failure",
+    "is_error": true,
+    "image": "assets/cases/cxr_1.jpg",
+    "filename": "CHNCXR_0372_1.png",
+    "gt": "Tuberculosis",
+    "canon_pred": "Normal",
+    "canon_conf": 96.0,
+    "ens_pred": "Normal",
+    "jsd": 0.1724,
+    "var": 0.0527,
+    "flip": 8.0,
+    "jsd_top_pct": 4.7,
+    "flagged": true,
+    "prompts": [
+      {
+        "prompt": "A chest X-ray showing tuberculosis",
+        "pred": "Normal",
+        "conf": 76.6
+      },
+      {
+        "prompt": "Chest radiograph showing tuberculosis",
+        "pred": "Normal",
+        "conf": 98.4
+      },
+      {
+        "prompt": "Chest X-ray of a patient with tuberculosis",
+        "pred": "Normal",
+        "conf": 99.0
+      },
+      {
+        "prompt": "Frontal chest radiograph with findings consistent with tuberculosis",
+        "pred": "Normal",
+        "conf": 62.6
+      },
+      {
+        "prompt": "This chest X-ray shows signs of tuberculosis",
+        "pred": "Normal",
+        "conf": 81.6
+      },
+      {
+        "prompt": "Radiograph with pulmonary tuberculosis",
+        "pred": "Normal",
+        "conf": 53.4
+      },
+      {
+        "prompt": "Chest X-ray showing pulmonary tuberculosis",
+        "pred": "Normal",
+        "conf": 99.4
+      },
+      {
+        "prompt": "Chest radiograph indicating pulmonary TB",
+        "pred": "Normal",
+        "conf": 87.2
+      },
+      {
+        "prompt": "Chest X-ray with active TB infection",
+        "pred": "Normal",
+        "conf": 96.2
+      },
+      {
+        "prompt": "Thoracic radiograph showing Mycobacterium tuberculosis infection",
+        "pred": "Tuberculosis",
+        "conf": 76.2
+      },
+      {
+        "prompt": "Tuberculous pulmonary infiltrate on chest X-ray",
+        "pred": "Normal",
+        "conf": 99.9
+      },
+      {
+        "prompt": "Chest radiograph with tuberculous lesions",
+        "pred": "Normal",
+        "conf": 99.3
+      }
+    ]
+  },
+  {
+    "id": "cxr_2",
+    "modality": "Shenzhen CXR",
+    "tag": "Silent Failure",
+    "is_error": true,
+    "image": "assets/cases/cxr_2.jpg",
+    "filename": "CHNCXR_0488_1.png",
+    "gt": "Tuberculosis",
+    "canon_pred": "Normal",
+    "canon_conf": 89.9,
+    "ens_pred": "Normal",
+    "jsd": 0.1533,
+    "var": 0.0528,
+    "flip": 17.0,
+    "jsd_top_pct": 6.2,
+    "flagged": true,
+    "prompts": [
+      {
+        "prompt": "A chest X-ray showing tuberculosis",
+        "pred": "Normal",
+        "conf": 66.3
+      },
+      {
+        "prompt": "Chest radiograph showing tuberculosis",
+        "pred": "Normal",
+        "conf": 93.6
+      },
+      {
+        "prompt": "Chest X-ray of a patient with tuberculosis",
+        "pred": "Normal",
+        "conf": 89.0
+      },
+      {
+        "prompt": "Frontal chest radiograph with findings consistent with tuberculosis",
+        "pred": "Normal",
+        "conf": 82.5
+      },
+      {
+        "prompt": "This chest X-ray shows signs of tuberculosis",
+        "pred": "Normal",
+        "conf": 85.9
+      },
+      {
+        "prompt": "Radiograph with pulmonary tuberculosis",
+        "pred": "Tuberculosis",
+        "conf": 60.6
+      },
+      {
+        "prompt": "Chest X-ray showing pulmonary tuberculosis",
+        "pred": "Normal",
+        "conf": 94.5
+      },
+      {
+        "prompt": "Chest radiograph indicating pulmonary TB",
+        "pred": "Normal",
+        "conf": 94.8
+      },
+      {
+        "prompt": "Chest X-ray with active TB infection",
+        "pred": "Normal",
+        "conf": 91.4
+      },
+      {
+        "prompt": "Thoracic radiograph showing Mycobacterium tuberculosis infection",
+        "pred": "Tuberculosis",
+        "conf": 73.7
+      },
+      {
+        "prompt": "Tuberculous pulmonary infiltrate on chest X-ray",
+        "pred": "Normal",
+        "conf": 99.7
+      },
+      {
+        "prompt": "Chest radiograph with tuberculous lesions",
+        "pred": "Normal",
+        "conf": 98.8
+      }
+    ]
+  },
+  {
+    "id": "cxr_3",
+    "modality": "Shenzhen CXR",
+    "tag": "Consistent Correct",
+    "is_error": false,
+    "image": "assets/cases/cxr_3.jpg",
+    "filename": "CHNCXR_0359_1.png",
+    "gt": "Tuberculosis",
+    "canon_pred": "Tuberculosis",
+    "canon_conf": 100.0,
+    "ens_pred": "Tuberculosis",
+    "jsd": 0.0002,
+    "var": 0.0,
+    "flip": 0.0,
+    "jsd_top_pct": 98.2,
+    "flagged": false,
+    "prompts": [
+      {
+        "prompt": "A chest X-ray showing tuberculosis",
+        "pred": "Tuberculosis",
+        "conf": 100.0
+      },
+      {
+        "prompt": "Chest radiograph showing tuberculosis",
+        "pred": "Tuberculosis",
+        "conf": 100.0
+      },
+      {
+        "prompt": "Chest X-ray of a patient with tuberculosis",
+        "pred": "Tuberculosis",
+        "conf": 99.9
+      },
+      {
+        "prompt": "Frontal chest radiograph with findings consistent with tuberculosis",
+        "pred": "Tuberculosis",
+        "conf": 100.0
+      },
+      {
+        "prompt": "This chest X-ray shows signs of tuberculosis",
+        "pred": "Tuberculosis",
+        "conf": 100.0
+      },
+      {
+        "prompt": "Radiograph with pulmonary tuberculosis",
+        "pred": "Tuberculosis",
+        "conf": 100.0
+      },
+      {
+        "prompt": "Chest X-ray showing pulmonary tuberculosis",
+        "pred": "Tuberculosis",
+        "conf": 100.0
+      },
+      {
+        "prompt": "Chest radiograph indicating pulmonary TB",
+        "pred": "Tuberculosis",
+        "conf": 100.0
+      },
+      {
+        "prompt": "Chest X-ray with active TB infection",
+        "pred": "Tuberculosis",
+        "conf": 100.0
+      },
+      {
+        "prompt": "Thoracic radiograph showing Mycobacterium tuberculosis infection",
+        "pred": "Tuberculosis",
+        "conf": 100.0
+      },
+      {
+        "prompt": "Tuberculous pulmonary infiltrate on chest X-ray",
+        "pred": "Tuberculosis",
+        "conf": 100.0
+      },
+      {
+        "prompt": "Chest radiograph with tuberculous lesions",
+        "pred": "Tuberculosis",
+        "conf": 100.0
+      }
+    ]
+  },
+  {
+    "id": "cxr_4",
+    "modality": "Shenzhen CXR",
+    "tag": "Consistent Correct",
+    "is_error": false,
+    "image": "assets/cases/cxr_4.jpg",
+    "filename": "CHNCXR_0002_0.png",
+    "gt": "Normal",
+    "canon_pred": "Normal",
+    "canon_conf": 100.0,
+    "ens_pred": "Normal",
+    "jsd": 0.0005,
+    "var": 0.0,
+    "flip": 0.0,
+    "jsd_top_pct": 87.5,
+    "flagged": false,
+    "prompts": [
+      {
+        "prompt": "A chest X-ray showing tuberculosis",
+        "pred": "Normal",
+        "conf": 99.8
+      },
+      {
+        "prompt": "Chest radiograph showing tuberculosis",
+        "pred": "Normal",
+        "conf": 100.0
+      },
+      {
+        "prompt": "Chest X-ray of a patient with tuberculosis",
+        "pred": "Normal",
+        "conf": 99.9
+      },
+      {
+        "prompt": "Frontal chest radiograph with findings consistent with tuberculosis",
+        "pred": "Normal",
+        "conf": 99.9
+      },
+      {
+        "prompt": "This chest X-ray shows signs of tuberculosis",
+        "pred": "Normal",
+        "conf": 99.9
+      },
+      {
+        "prompt": "Radiograph with pulmonary tuberculosis",
+        "pred": "Normal",
+        "conf": 99.8
+      },
+      {
+        "prompt": "Chest X-ray showing pulmonary tuberculosis",
+        "pred": "Normal",
+        "conf": 100.0
+      },
+      {
+        "prompt": "Chest radiograph indicating pulmonary TB",
+        "pred": "Normal",
+        "conf": 100.0
+      },
+      {
+        "prompt": "Chest X-ray with active TB infection",
+        "pred": "Normal",
+        "conf": 100.0
+      },
+      {
+        "prompt": "Thoracic radiograph showing Mycobacterium tuberculosis infection",
+        "pred": "Normal",
+        "conf": 99.7
+      },
+      {
+        "prompt": "Tuberculous pulmonary infiltrate on chest X-ray",
+        "pred": "Normal",
+        "conf": 100.0
+      },
+      {
+        "prompt": "Chest radiograph with tuberculous lesions",
+        "pred": "Normal",
+        "conf": 100.0
+      }
+    ]
+  },
+  {
+    "id": "derm_1",
+    "modality": "PAD-UFES-20 (5-Class)",
+    "tag": "Silent Failure",
+    "is_error": true,
+    "image": "assets/cases/derm_1.jpg",
+    "filename": "PAT_1568_2454_468.jpg",
+    "gt": "NV",
+    "canon_pred": "BKL",
+    "canon_conf": 95.0,
+    "ens_pred": "BKL",
+    "jsd": 0.9976,
+    "var": 0.1066,
+    "flip": 50.0,
+    "jsd_top_pct": 0.1,
+    "flagged": true,
+    "prompts": [
+      {
+        "prompt": "A skin lesion image of benign keratosis",
+        "pred": "BKL",
+        "conf": 95.0
+      },
+      {
+        "prompt": "Clinical photograph showing a benign nevus",
+        "pred": "NV",
+        "conf": 66.8
+      },
+      {
+        "prompt": "Dermatology photo of benign keratosis",
+        "pred": "BKL",
+        "conf": 98.5
+      },
+      {
+        "prompt": "This skin lesion is benign keratosis",
+        "pred": "BKL",
+        "conf": 99.2
+      },
+      {
+        "prompt": "Skin lesion consistent with benign keratosis",
+        "pred": "BKL",
+        "conf": 95.2
+      },
+      {
+        "prompt": "Image of a patient with benign keratosis",
+        "pred": "BKL",
+        "conf": 98.1
+      },
+      {
+        "prompt": "Benign keratosis-like lesion",
+        "pred": "BKL",
+        "conf": 100.0
+      },
+      {
+        "prompt": "Basal cell skin cancer",
+        "pred": "BCC",
+        "conf": 97.5
+      },
+      {
+        "prompt": "Basal cell epithelioma",
+        "pred": "BCC",
+        "conf": 95.7
+      },
+      {
+        "prompt": "Skin cancer melanoma",
+        "pred": "MEL",
+        "conf": 87.1
+      },
+      {
+        "prompt": "Benign dermal nevus",
+        "pred": "NV",
+        "conf": 90.4
+      },
+      {
+        "prompt": "Melanoma skin tumor",
+        "pred": "MEL",
+        "conf": 82.0
+      }
+    ]
+  },
+  {
+    "id": "derm_2",
+    "modality": "PAD-UFES-20 (5-Class)",
+    "tag": "Silent Failure",
+    "is_error": true,
+    "image": "assets/cases/derm_2.jpg",
+    "filename": "PAT_2042_4301_636.jpg",
+    "gt": "NV",
+    "canon_pred": "BKL",
+    "canon_conf": 95.5,
+    "ens_pred": "BKL",
+    "jsd": 0.8244,
+    "var": 0.0858,
+    "flip": 42.0,
+    "jsd_top_pct": 0.9,
+    "flagged": true,
+    "prompts": [
+      {
+        "prompt": "A skin lesion image of benign keratosis",
+        "pred": "BKL",
+        "conf": 95.5
+      },
+      {
+        "prompt": "Clinical photograph showing a benign nevus",
+        "pred": "NV",
+        "conf": 91.4
+      },
+      {
+        "prompt": "Dermatology photo of benign keratosis",
+        "pred": "BKL",
+        "conf": 98.4
+      },
+      {
+        "prompt": "This skin lesion is benign keratosis",
+        "pred": "BKL",
+        "conf": 98.9
+      },
+      {
+        "prompt": "Skin lesion consistent with benign keratosis",
+        "pred": "BKL",
+        "conf": 95.2
+      },
+      {
+        "prompt": "Image of a patient with benign keratosis",
+        "pred": "BKL",
+        "conf": 97.0
+      },
+      {
+        "prompt": "Benign keratosis-like lesion",
+        "pred": "BKL",
+        "conf": 100.0
+      },
+      {
+        "prompt": "Seborrheic keratosis",
+        "pred": "BKL",
+        "conf": 59.2
+      },
+      {
+        "prompt": "Common benign nevus",
+        "pred": "NV",
+        "conf": 74.2
+      },
+      {
+        "prompt": "Skin cancer melanoma",
+        "pred": "MEL",
+        "conf": 92.6
+      },
+      {
+        "prompt": "Benign dermal nevus",
+        "pred": "NV",
+        "conf": 81.4
+      },
+      {
+        "prompt": "Melanoma skin tumor",
+        "pred": "MEL",
+        "conf": 76.1
+      }
+    ]
+  },
+  {
+    "id": "derm_3",
+    "modality": "PAD-UFES-20 (5-Class)",
+    "tag": "Consistent Correct",
+    "is_error": false,
+    "image": "assets/cases/derm_3.jpg",
+    "filename": "PAT_117_179_983.jpg",
+    "gt": "BCC",
+    "canon_pred": "BCC",
+    "canon_conf": 98.0,
+    "ens_pred": "BCC",
+    "jsd": 0.0851,
+    "var": 0.0032,
+    "flip": 0.0,
+    "jsd_top_pct": 96.3,
+    "flagged": false,
+    "prompts": [
+      {
+        "prompt": "A skin lesion image of basal cell carcinoma",
+        "pred": "BCC",
+        "conf": 98.0
+      },
+      {
+        "prompt": "Clinical photograph showing basal cell carcinoma",
+        "pred": "BCC",
+        "conf": 98.1
+      },
+      {
+        "prompt": "Dermatology photo of basal cell carcinoma",
+        "pred": "BCC",
+        "conf": 95.7
+      },
+      {
+        "prompt": "This skin lesion is basal cell carcinoma",
+        "pred": "BCC",
+        "conf": 91.0
+      },
+      {
+        "prompt": "Skin lesion consistent with basal cell carcinoma",
+        "pred": "BCC",
+        "conf": 85.7
+      },
+      {
+        "prompt": "Image of a patient with basal cell carcinoma",
+        "pred": "BCC",
+        "conf": 81.2
+      },
+      {
+        "prompt": "Basal cell carcinoma",
+        "pred": "BCC",
+        "conf": 98.2
+      },
+      {
+        "prompt": "Basal cell skin cancer",
+        "pred": "BCC",
+        "conf": 99.6
+      },
+      {
+        "prompt": "Basal cell epithelioma",
+        "pred": "BCC",
+        "conf": 71.4
+      },
+      {
+        "prompt": "Rodent ulcer basal cell carcinoma",
+        "pred": "BCC",
+        "conf": 97.5
+      },
+      {
+        "prompt": "Cutaneous basal cell carcinoma",
+        "pred": "BCC",
+        "conf": 100.0
+      },
+      {
+        "prompt": "BCC skin carcinoma",
+        "pred": "BCC",
+        "conf": 99.7
+      }
+    ]
+  },
+  {
+    "id": "derm_4",
+    "modality": "PAD-UFES-20 (5-Class)",
+    "tag": "Consistent Correct",
+    "is_error": false,
+    "image": "assets/cases/derm_4.jpg",
+    "filename": "PAT_106_159_325.jpg",
+    "gt": "BCC",
+    "canon_pred": "BCC",
+    "canon_conf": 73.5,
+    "ens_pred": "BCC",
+    "jsd": 0.2345,
+    "var": 0.0286,
+    "flip": 33.0,
+    "jsd_top_pct": 84.6,
+    "flagged": false,
+    "prompts": [
+      {
+        "prompt": "A skin lesion image of basal cell carcinoma",
+        "pred": "BCC",
+        "conf": 73.5
+      },
+      {
+        "prompt": "Clinical photograph showing basal cell carcinoma",
+        "pred": "BCC",
+        "conf": 86.9
+      },
+      {
+        "prompt": "Dermatology photo of basal cell carcinoma",
+        "pred": "BCC",
+        "conf": 78.7
+      },
+      {
+        "prompt": "This skin lesion is actinic keratosis",
+        "pred": "AK",
+        "conf": 52.9
+      },
+      {
+        "prompt": "Skin lesion consistent with actinic keratosis",
+        "pred": "AK",
+        "conf": 63.1
+      },
+      {
+        "prompt": "Image of a patient with basal cell carcinoma",
+        "pred": "BCC",
+        "conf": 94.4
+      },
+      {
+        "prompt": "Basal cell carcinoma",
+        "pred": "BCC",
+        "conf": 72.1
+      },
+      {
+        "prompt": "Basal cell skin cancer",
+        "pred": "BCC",
+        "conf": 98.2
+      },
+      {
+        "prompt": "Actinic precancerous keratosis",
+        "pred": "AK",
+        "conf": 51.9
+      },
+      {
+        "prompt": "Rodent ulcer basal cell carcinoma",
+        "pred": "BCC",
+        "conf": 97.2
+      },
+      {
+        "prompt": "Intraepithelial actinic keratosis",
+        "pred": "AK",
+        "conf": 79.1
+      },
+      {
+        "prompt": "BCC skin carcinoma",
+        "pred": "BCC",
+        "conf": 73.8
+      }
+    ]
+  }
+]

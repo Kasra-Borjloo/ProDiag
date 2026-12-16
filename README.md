@@ -2,6 +2,8 @@
 
 Label-free failure detection in medical Vision-Language Models (`BiomedCLIP`, `PubMedCLIP`, `PLIP`, `OpenAI CLIP`) under cross-hospital and cross-device domain shifts using single-pass Prompt Disagreement and label-free Class-Conditioned Prompt Disagreement (CC-PD).
 
+**Project Page & Interactive Demo:** https://kasra-borjloo.github.io/ProDiag/
+
 ## Overview
 
 Instead of running $K$ augmented copies of a medical image through the vision encoder (Image-TTA), we pre-compute and cache text embeddings for a curated set of semantically equivalent clinical prompts once prior to deployment, then measure cross-prompt disagreement (probability variance, Jensen-Shannon divergence, and label flip rate) from a single vision-encoder forward pass.
