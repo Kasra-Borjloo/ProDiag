@@ -325,7 +325,7 @@
 
   <main class="wrap">
     <div class="hero">
-      <h1>Single-Pass Prompt Disagreement for Label-Free Failure Detection in Medical Vision-Language Models Under Domain Shift</h1>
+      <h1>Evaluating Single-Pass Prompt Disagreement for Label-Free Failure Detection in Medical Vision-Language Models</h1>
       <div class="meta">
         <a href="https://kasraborjloo.xyz/" target="_blank" rel="noopener">Kasra Borjloo</a> &middot; Independent Researcher &middot; 2026
       </div>
@@ -346,9 +346,9 @@
         We evaluate <strong>Single-Pass Prompt Disagreement</strong>: pre-computing and caching text embeddings for semantically equivalent clinical prompts once prior to deployment, then measuring cross-prompt probability variance, Jensen&ndash;Shannon divergence (JSD), and label flip rate from a single vision-encoder forward pass (<strong>9.17 ms/image</strong> vs. 44.21 ms for 16&times; Image-TTA; <strong>4.82&times; speedup</strong> on an RTX 4070 Ti).
       </p>
       <ul class="summary-list">
-        <li><strong>Cross-device dermatology (PAD-UFES-20 5-class, N=2,106):</strong> Prompt Disagreement (0.670 AUROC, 0.199 E-AURC) outperforms both Standard 16&times; TTA (0.616, DeLong p = 4.1&times;10<sup>&minus;12</sup>) and Safe 16&times; TTA (0.635, p = 3.7&times;10<sup>&minus;8</sup>), verified at the unique-patient level (N=1,297).</li>
-        <li><strong>Prompt taxonomy:</strong> Mixing negation prompts with syntactic or clinical synonym templates degrades failure-detection AUROC by 0.06&ndash;0.23 across all four VLMs (BiomedCLIP, PubMedCLIP, PLIP, OpenAI CLIP).</li>
-        <li><strong>Label-free CC-PD:</strong> Class-Conditioned Prompt Disagreement corrects class-conditional variance asymmetry in binary screening, raising Shenzhen CXR AUROC from 0.660 to <strong>0.740</strong> (0.134 E-AURC, 0.778 FPR95)&mdash;beating MSP and 3-seed Safe TTA at 4.82&times; lower latency.</li>
+        <li><strong>Cross-device dermatology (PAD-UFES-20 5-class, N=2,106 / 1,297 patients):</strong> Under a unified fixed-classifier protocol, single-pass Prompt Disagreement (Var: <strong>0.683</strong>, E-AURC 0.194; JSD: <strong>0.677</strong>, patient-clustered 95% CI [0.653, 0.702]) outperforms Standard 16&times; TTA (0.573, p = 2.5&times;10<sup>&minus;11</sup>), Safe 16&times; TTA (0.599, p = 1.1&times;10<sup>&minus;7</sup>), canonical MSP (0.638, p = 0.002), and ZPE-weighted PID (0.632), confirmed by independent 1-image-per-patient DeLong tests (N=1,297, p = 4.5&times;10<sup>&minus;6</sup> vs. Safe TTA).</li>
+        <li><strong>Prompt taxonomy &amp; PID:</strong> Mixing negation prompts with syntactic or clinical synonym templates degrades failure-detection AUROC by 0.06&ndash;0.23 across all four evaluated VLMs; unsupervised ZPE weighting (PID) rescues mixed pools (p &le; 2.2&times;10<sup>&minus;5</sup>) and composes orthogonally with CC-PD.</li>
+        <li><strong>Label-free CC-PD (+0.066 ms streaming overhead):</strong> Class-Conditioned Prompt Disagreement lifts Shenzhen CXR AUROC from 0.619 to <strong>0.730</strong> on the fixed canonical classifier (surpassing Safe TTA at 0.697 and matching canonical MSP at 0.741, p = 0.258), and to <strong>0.740</strong> on prompt-ensemble predictions. Converges by batch size B=64 (0.717 &plusmn; 0.004) and works in strictly causal online streaming (W=64: 0.677 &plusmn; 0.008).</li>
       </ul>
     </section>
 
@@ -364,7 +364,7 @@
     </section>
 
     <section id="results">
-      <h2>Main Results (BiomedCLIP)</h2>
+      <h2>Main Results (BiomedCLIP, Fixed Canonical Classifier)</h2>
       <div class="table-wrap">
         <table>
           <thead>
@@ -379,16 +379,17 @@
             </tr>
           </thead>
           <tbody>
-            <tr><td>Shenzhen CXR (N=662)</td><td>MSP (Ensemble Mean)</td><td class="num">1&times;</td><td class="num">0.689</td><td class="num">0.225</td><td class="num">0.150</td><td class="num">0.830</td></tr>
-            <tr><td>Shenzhen CXR (N=662)</td><td>Standard TTA (3-seed, JSD)</td><td class="num">16&times;</td><td class="num">0.651 &plusmn; 0.012</td><td class="num">0.237 &plusmn; 0.009</td><td class="num">0.165 &plusmn; 0.009</td><td class="num">0.823 &plusmn; 0.030</td></tr>
-            <tr><td>Shenzhen CXR (N=662)</td><td>Safe TTA (3-seed, JSD)</td><td class="num">16&times;</td><td class="num">0.706 &plusmn; 0.012</td><td class="num">0.209 &plusmn; 0.011</td><td class="num">0.139 &plusmn; 0.010</td><td class="num">0.797 &plusmn; 0.038</td></tr>
-            <tr class="hl"><td>Shenzhen CXR (N=662)</td><td>CC-PD (Pct-Var / Z-JSD)</td><td class="num">1&times;</td><td class="num">0.740 / 0.710</td><td class="num">0.209</td><td class="num">0.134</td><td class="num">0.778</td></tr>
-            <tr><td>PAD-UFES-20 5-Class (N=2,106)</td><td>Standard TTA (JSD)</td><td class="num">16&times;</td><td class="num">0.616</td><td class="num">0.453</td><td class="num">0.256</td><td class="num">0.856</td></tr>
-            <tr><td>PAD-UFES-20 5-Class (N=2,106)</td><td>Safe TTA (JSD)</td><td class="num">16&times;</td><td class="num">0.635</td><td class="num">0.414</td><td class="num">0.234</td><td class="num">0.835</td></tr>
-            <tr class="hl"><td>PAD-UFES-20 5-Class (N=2,106)</td><td>Prompt Disagreement (JSD / Flip)</td><td class="num">1&times;</td><td class="num">0.670 / 0.672</td><td class="num">0.332</td><td class="num">0.199</td><td class="num">0.829</td></tr>
-            <tr><td>Montgomery CXR (N=138)</td><td>Standard TTA (3-seed, JSD)</td><td class="num">16&times;</td><td class="num">0.719 &plusmn; 0.019</td><td class="num">0.116 &plusmn; 0.011</td><td class="num">0.089 &plusmn; 0.009</td><td class="num">0.784 &plusmn; 0.065</td></tr>
-            <tr><td>Montgomery CXR (N=138)</td><td>Safe TTA (3-seed, JSD)</td><td class="num">16&times;</td><td class="num">0.774 &plusmn; 0.016</td><td class="num">0.078 &plusmn; 0.002</td><td class="num">0.060 &plusmn; 0.003</td><td class="num">0.757 &plusmn; 0.024</td></tr>
-            <tr class="hl"><td>Montgomery CXR (N=138)</td><td>CC-PD (Z-JSD)</td><td class="num">1&times;</td><td class="num">0.738</td><td class="num">0.096</td><td class="num">0.076</td><td class="num">0.839</td></tr>
+            <tr><td>PAD-UFES-20 5-Class (1,297 pts)</td><td>MSP (Canonical)</td><td class="num">1&times;</td><td class="num">0.638</td><td class="num">0.378</td><td class="num">0.226</td><td class="num">0.846</td></tr>
+            <tr><td>PAD-UFES-20 5-Class (1,297 pts)</td><td>PID (ZPE-Weighted JSD)</td><td class="num">1&times;</td><td class="num">0.632</td><td class="num">0.367</td><td class="num">0.215</td><td class="num">0.812</td></tr>
+            <tr><td>PAD-UFES-20 5-Class (1,297 pts)</td><td>Standard / Safe TTA (16&times;)</td><td class="num">16&times;</td><td class="num">0.573 / 0.599</td><td class="num">0.419 / 0.397</td><td class="num">0.268 / 0.246</td><td class="num">0.878 / 0.850</td></tr>
+            <tr class="hl"><td>PAD-UFES-20 5-Class (1,297 pts)</td><td>Prompt Disagreement (Var / JSD)</td><td class="num">1&times;</td><td class="num">0.683 / 0.677</td><td class="num">0.346 / 0.352</td><td class="num">0.194 / 0.200</td><td class="num">0.814 / 0.816</td></tr>
+            <tr><td>HAM10000 5-Class (N=1,253)</td><td>MSP (Canonical)</td><td class="num">1&times;</td><td class="num">0.572</td><td class="num">0.559</td><td class="num">0.312</td><td class="num">0.921</td></tr>
+            <tr class="hl"><td>HAM10000 5-Class (N=1,253)</td><td>Prompt JSD / PID (ZPE-JSD)</td><td class="num">1&times;</td><td class="num">0.660 / 0.664</td><td class="num">0.530 / 0.515</td><td class="num">0.283 / 0.268</td><td class="num">0.942 / 0.921</td></tr>
+            <tr><td>Shenzhen CXR (N=662)</td><td>MSP (Canonical)</td><td class="num">1&times;</td><td class="num">0.741</td><td class="num">0.188</td><td class="num">0.120</td><td class="num">0.776</td></tr>
+            <tr><td>Shenzhen CXR (N=662)</td><td>Standard / Safe TTA (16&times;)</td><td class="num">16&times;</td><td class="num">0.655 / 0.697</td><td class="num">0.227 / 0.213</td><td class="num">0.158 / 0.144</td><td class="num">0.790 / 0.831</td></tr>
+            <tr class="hl"><td>Shenzhen CXR (N=662)</td><td>CC-PD (Pct-Var / Z-JSD)</td><td class="num">1&times;</td><td class="num">0.730 / 0.694</td><td class="num">0.203 / 0.205</td><td class="num">0.134 / 0.136</td><td class="num">0.845 / 0.778</td></tr>
+            <tr><td>Montgomery CXR (N=138)</td><td>MSP / Safe TTA (16&times;)</td><td class="num">1&times; / 16&times;</td><td class="num">0.724 / 0.798</td><td class="num">0.100 / 0.080</td><td class="num">0.079 / 0.059</td><td class="num">0.847 / 0.784</td></tr>
+            <tr class="hl"><td>Montgomery CXR (N=138)</td><td>CC-PD (Z-JSD)</td><td class="num">1&times;</td><td class="num">0.748</td><td class="num">0.097</td><td class="num">0.076</td><td class="num">0.838</td></tr>
           </tbody>
         </table>
       </div>
@@ -407,6 +408,10 @@
       <figure>
         <div class="fig-frame"><img src="assets/fig3_prompt_taxonomy.png" alt="Prompt Taxonomy Ablation" /></div>
         <figcaption><strong>Figure 3.</strong> Prompt taxonomy ablation across BiomedCLIP, PubMedCLIP, PLIP, and OpenAI CLIP. Mixing negation prompts consistently degrades AUROC.</figcaption>
+      </figure>
+      <figure>
+        <div class="fig-frame"><img src="assets/fig5_ccpd_stress.png" alt="CC-PD Batch Streaming and Prevalence Skew Stress Tests" /></div>
+        <figcaption><strong>Figure 4.</strong> CC-PD deployment stress tests on Shenzhen CXR: batch-size convergence (B=16&ndash;662), strictly causal online streaming (W=32&ndash;256, +0.066 ms overhead), and prevalence-skew robustness (10%&ndash;90% TB).</figcaption>
       </figure>
       <figure>
         <div class="fig-frame"><img src="assets/fig4_qualitative.png" alt="Qualitative Silent Failures" /></div>

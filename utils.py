@@ -168,6 +168,47 @@ def bootstrap_ci(errors, scores, metric_fn, n_boot=1000, seed=42):
     return float(metric_fn(errors, scores)), float(np.percentile(vals, 2.5)), float(np.percentile(vals, 97.5))
 
 
+def cluster_bootstrap_ci(errors, scores, cluster_ids, metric_fn, n_boot=1000, seed=42):
+    rng = np.random.default_rng(seed)
+    cluster_ids = np.asarray(cluster_ids)
+    uniq = np.unique(cluster_ids)
+    groups = [np.where(cluster_ids == u)[0] for u in uniq]
+    k = len(groups)
+    vals = []
+    for _ in range(n_boot):
+        chosen = rng.integers(0, k, size=k)
+        idx = np.concatenate([groups[c] for c in chosen])
+        e_b = errors[idx]
+        if e_b.min() == e_b.max():
+            continue
+        vals.append(metric_fn(e_b, scores[idx]))
+    vals = np.array(vals)
+    return float(metric_fn(errors, scores)), float(np.percentile(vals, 2.5)), float(np.percentile(vals, 97.5))
+
+
+def cluster_bootstrap_diff_p(errors, s1, s2, cluster_ids, metric_fn, n_boot=2000, seed=42):
+    rng = np.random.default_rng(seed)
+    cluster_ids = np.asarray(cluster_ids)
+    uniq = np.unique(cluster_ids)
+    groups = [np.where(cluster_ids == u)[0] for u in uniq]
+    k = len(groups)
+    obs = float(metric_fn(errors, s1) - metric_fn(errors, s2))
+    diffs = []
+    for _ in range(n_boot):
+        chosen = rng.integers(0, k, size=k)
+        idx = np.concatenate([groups[c] for c in chosen])
+        e_b = errors[idx]
+        if e_b.min() == e_b.max():
+            continue
+        diffs.append(metric_fn(e_b, s1[idx]) - metric_fn(e_b, s2[idx]))
+    diffs = np.array(diffs)
+    se = float(np.std(diffs, ddof=1))
+    if se <= 1e-12:
+        return obs, 1.0, float(np.percentile(diffs, 2.5)), float(np.percentile(diffs, 97.5))
+    p_val = float(2.0 * stats.norm.sf(abs(obs / se)))
+    return obs, p_val, float(np.percentile(diffs, 2.5)), float(np.percentile(diffs, 97.5))
+
+
 def delong_p_value(errors, s1, s2):
     def _delong_parts(y, pred):
         pos = pred[y == 1]
