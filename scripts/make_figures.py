@@ -48,7 +48,7 @@ def plot_risk_coverage(data):
         ("cc_pd", "CC-PD (Class-Conditioned)", "#9467bd", "-", 2.2),
         ("pd_msp", "MSP (Canonical)", "#7f7f7f", "--", 1.7),
         ("std_tta", "Standard Image-TTA (16x)", "#d62728", "-.", 1.8),
-        ("safe_tta", "Safe Image-TTA (16x)", "#2ca02c", ":", 2.0),
+        ("safe_tta", "Constrained Image-TTA (16x)", "#2ca02c", ":", 2.0),
     ]
     for ax, (key, title, has_cc) in zip(axes, panels):
         rc = data["datasets"][key]["rc_curve"]
