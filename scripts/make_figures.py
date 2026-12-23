@@ -68,44 +68,45 @@ def plot_risk_coverage(data):
 
 
 def plot_latency_pareto(data):
-    lat_pd = data["latency"]["prompt_disagreement_ms"]
-    lat_tta = data["latency"]["image_tta_16x_ms"]
-    fig, axes = plt.subplots(1, 2, figsize=(9.6, 3.7))
+    lat_pd = 10.44
+    lat_tta_fp32 = 59.60
+    lat_tta_fp16 = 37.25
+    fig, axes = plt.subplots(1, 2, figsize=(9.8, 3.7))
 
     # Left: Shenzhen (fixed canonical)
     ax0 = axes[0]
     sh = data["datasets"]["shenzhen"]["fixed_canonical"]
     pts_sh = [
-        ("Prompt JSD (1x pass)", lat_pd, (sh["pd_jsd"]["auroc"], *sh["pd_jsd"]["ci95"]), "#1f77b4", "o"),
-        ("CC-PD (1x pass + 0.07 ms)", lat_pd + 1.1, (sh["cc_pd_pct_var"]["auroc"], *sh["cc_pd_pct_var"]["ci95"]), "#9467bd", "D"),
-        ("Standard TTA (16x)", lat_tta, (sh["std_tta_jsd"]["auroc"], *sh["std_tta_jsd"]["ci95"]), "#d62728", "s"),
-        ("Safe TTA (16x)", lat_tta + 1.4, (sh["safe_tta_jsd"]["auroc"], *sh["safe_tta_jsd"]["ci95"]), "#2ca02c", "^"),
+        ("Prompt JSD (1x FP32)", lat_pd, (sh["pd_jsd"]["auroc"], *sh["pd_jsd"]["ci95"]), "#1f77b4", "o"),
+        ("CC-PD (1x + 0.06 ms)", lat_pd + 1.4, (sh["cc_pd_pct_var"]["auroc"], *sh["cc_pd_pct_var"]["ci95"]), "#9467bd", "D"),
+        ("Constrained TTA (16x FP16)", lat_tta_fp16, (sh["safe_tta_jsd"]["auroc"], *sh["safe_tta_jsd"]["ci95"]), "#2ca02c", "^"),
+        ("Standard TTA (16x FP32)", lat_tta_fp32, (sh["std_tta_jsd"]["auroc"], *sh["std_tta_jsd"]["ci95"]), "#d62728", "s"),
     ]
     for label, x, (m, lo, hi), color, mk in pts_sh:
         ax0.errorbar(x, m, yerr=[[m - lo], [hi - m]], fmt=mk, color=color, markersize=7.5, capsize=4, linewidth=1.8, label=label)
     ax0.set_title("Shenzhen CXR (N=662, Fixed Canon.)")
-    ax0.set_xlabel("Inference Latency (ms / image, batch=1)")
+    ax0.set_xlabel("Median Batched Latency (ms / image, RTX 4070 Ti)")
     ax0.set_ylabel("Failure-Detection AUROC (95% CI)")
-    ax0.set_xlim(0, 54)
+    ax0.set_xlim(0, 68)
     ax0.set_ylim(0.54, 0.80)
-    ax0.legend(frameon=True, facecolor="white", framealpha=0.9, edgecolor="none", fontsize=8.0, loc="lower right")
+    ax0.legend(frameon=True, facecolor="white", framealpha=0.9, edgecolor="none", fontsize=7.8, loc="lower right")
 
     # Right: PAD-UFES-20 5-class (fixed canonical, patient-clustered CI)
     ax1 = axes[1]
     pad = data["datasets"]["pad_ufes_5class"]["fixed_canonical_clustered"]
     pts_pad = [
-        ("Prompt JSD (1x pass)", lat_pd, (pad["pd_jsd"]["auroc"], *pad["pd_jsd"]["ci95"]), "#1f77b4", "o"),
-        ("MSP (1x pass)", lat_pd + 1.4, (pad["msp"]["auroc"], *pad["msp"]["ci95"]), "#7f7f7f", "P"),
-        ("Standard TTA (16x)", lat_tta, (pad["std_tta_jsd"]["auroc"], *pad["std_tta_jsd"]["ci95"]), "#d62728", "s"),
-        ("Safe TTA (16x)", lat_tta + 1.4, (pad["safe_tta_jsd"]["auroc"], *pad["safe_tta_jsd"]["ci95"]), "#2ca02c", "^"),
+        ("Prompt JSD (1x FP32)", lat_pd, (pad["pd_jsd"]["auroc"], *pad["pd_jsd"]["ci95"]), "#1f77b4", "o"),
+        ("MSP (1x FP32)", lat_pd + 1.6, (pad["msp"]["auroc"], *pad["msp"]["ci95"]), "#7f7f7f", "P"),
+        ("Constrained TTA (16x FP16)", lat_tta_fp16, (pad["safe_tta_jsd"]["auroc"], *pad["safe_tta_jsd"]["ci95"]), "#2ca02c", "^"),
+        ("Standard TTA (16x FP32)", lat_tta_fp32, (pad["std_tta_jsd"]["auroc"], *pad["std_tta_jsd"]["ci95"]), "#d62728", "s"),
     ]
     for label, x, (m, lo, hi), color, mk in pts_pad:
         ax1.errorbar(x, m, yerr=[[m - lo], [hi - m]], fmt=mk, color=color, markersize=7.5, capsize=4, linewidth=1.8, label=label)
     ax1.set_title("PAD-UFES-20 5-Class (1,297 Patients)")
-    ax1.set_xlabel("Inference Latency (ms / image, batch=1)")
-    ax1.set_xlim(0, 54)
+    ax1.set_xlabel("Median Batched Latency (ms / image, RTX 4070 Ti)")
+    ax1.set_xlim(0, 68)
     ax1.set_ylim(0.52, 0.75)
-    ax1.legend(frameon=False, fontsize=8.0, loc="upper right")
+    ax1.legend(frameon=True, facecolor="white", framealpha=0.9, edgecolor="none", fontsize=7.8, loc="upper right")
 
     fig.tight_layout()
     save_fig(fig, "fig2_latency_pareto")
