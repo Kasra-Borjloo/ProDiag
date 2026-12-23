@@ -52,31 +52,33 @@ def batch_ccpd_scores(scores, preds, batch_size, mode="zscore", lam=1.0, min_cla
 
 
 def streaming_ccpd_scores(scores, preds, window=64, lam=1.0, min_class_n=5, rng=None):
-    """Causal online rolling-buffer CC-PD: each sample is normalized only using past samples."""
+    """Strictly causal online rolling-buffer CC-PD: score sample i using ONLY past samples, then update buffer."""
     n = len(scores)
     perm = rng.permutation(n) if rng is not None else np.arange(n)
     out = np.zeros(n, dtype=np.float64)
     buf_s, buf_p = [], []
     for pos, i in enumerate(perm):
         s_i, p_i = float(scores[i]), int(preds[i])
+        # 1. Score using strictly past samples (0..pos-1)
+        if len(buf_s) < 4:
+            out[i] = 0.0
+        else:
+            bs = np.asarray(buf_s, dtype=np.float64)
+            bp = np.asarray(buf_p, dtype=np.int64)
+            z_g = (s_i - bs.mean()) / (bs.std() + 1e-8)
+            mc = bp == p_i
+            if mc.sum() >= min_class_n:
+                sc = bs[mc]
+                z_c = (s_i - sc.mean()) / (sc.std() + 1e-8)
+            else:
+                z_c = z_g
+            out[i] = (1.0 - lam) * z_g + lam * z_c
+        # 2. Update rolling buffer AFTER scoring
         buf_s.append(s_i)
         buf_p.append(p_i)
         if len(buf_s) > window:
             buf_s.pop(0)
             buf_p.pop(0)
-        bs = np.asarray(buf_s, dtype=np.float64)
-        bp = np.asarray(buf_p, dtype=np.int64)
-        if len(bs) < 4:
-            out[i] = 0.0
-            continue
-        z_g = (s_i - bs.mean()) / (bs.std() + 1e-8)
-        mc = bp == p_i
-        if mc.sum() >= min_class_n:
-            sc = bs[mc]
-            z_c = (s_i - sc.mean()) / (sc.std() + 1e-8)
-        else:
-            z_c = z_g
-        out[i] = (1.0 - lam) * z_g + lam * z_c
     return out
 
 

@@ -228,3 +228,16 @@ def delong_p_value(errors, s1, s2):
     if var_diff <= 1e-12:
         return 1.0
     return float(2.0 * stats.norm.sf(abs((a1 - a2) / np.sqrt(var_diff))))
+
+
+def holm_bonferroni(p_dict):
+    """Apply Holm-Bonferroni step-down correction to a dict of {name: raw_p}."""
+    items = sorted(p_dict.items(), key=lambda kv: kv[1])
+    m = len(items)
+    adj = {}
+    running_max = 0.0
+    for rank, (k, p) in enumerate(items):
+        val = min(1.0, (m - rank) * float(p))
+        running_max = max(running_max, val)
+        adj[k] = running_max
+    return {k: adj[k] for k in p_dict}
